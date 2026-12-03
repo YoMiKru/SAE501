@@ -13,7 +13,7 @@ $prix = $_POST['prix'];
 $bio = $_POST['bio'];
 $producteur = $_POST['producteur'];
 
-if ($producteur == "nouveau-producteur"){
+if ($producteur == "nouveau"){
     $producteur_nom = $_POST['producteur_nom'];
     $producteur_prenom = $_POST['producteur_prenom'];
     $producteur_ville = $_POST['producteur_ville'];
