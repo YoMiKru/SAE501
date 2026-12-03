@@ -38,7 +38,7 @@ $postData = [
 ];
 
 // Si on ajoute un nouveau producteur
-if ($producteur == "nouveau-producteur") {
+if ($producteur == "nouveau") {
     $postData["producteur_nom"] = $producteur_nom;
     $postData["producteur_prenom"] = $producteur_prenom;
     $postData["producteur_ville"] = $producteur_ville;
