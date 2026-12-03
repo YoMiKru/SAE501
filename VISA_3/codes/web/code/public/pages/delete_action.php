@@ -25,10 +25,12 @@ $data = json_decode($response, true);
 if (isset($data['status']) && $data['status'] === "Success") {
     echo "<script>
         alert('Produit supprimé avec succès !');
+        window.history.back();
     </script>";
 } else {
     echo "<script>
         alert('Erreur lors de la suppression du produit.');
+        window.history.back();
     </script>";
 }
 

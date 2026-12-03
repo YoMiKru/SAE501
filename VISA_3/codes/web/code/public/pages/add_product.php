@@ -108,12 +108,18 @@ try {
         <label for="producteur">Producteur :</label><br>
         <select name="producteur" id="producteur" required>
             <option value="">-- Sélectionner un producteur --</option>
-
+            
             <?php
+            $dejaAffiches = [];
+
             foreach ($producteurs as $row) {
-                echo '<option value="' . htmlspecialchars($row['NoProducteur']) . '">'
-                    . htmlspecialchars($row['Nom'] . ' ' . $row['Prenom'])
-                    . '</option>';
+                if (!in_array($row['NoProducteur'], $dejaAffiches)) {
+                    $dejaAffiches[] = $row['NoProducteur'];
+
+                    echo '<option value="' . htmlspecialchars($row['NoProducteur']) . '">'
+                        . htmlspecialchars($row['Nom'] . ' ' . $row['Prenom'])
+                        . '</option>';
+                }
             }
             ?>
 
