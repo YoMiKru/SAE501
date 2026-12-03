@@ -688,7 +688,9 @@ Puisque le nom du fichier est différent du précédent, il ne faut pas oublier 
 <form method="POST" action="/pages/login_api.php" onsubmit="return verifForm();">
 ```
 
-> **Preuve de fonctionnement à ajouter :** capture de l'interface web après une connexion réussie, puis après une tentative avec des identifiants incorrects. Montre également que le menu affiché correspond au statut du compte connecté.
+> **Preuve de fonctionnement :** capture de l'interface web après une connexion réussie, puis après une tentative avec des identifiants incorrects. Montre également que le menu affiché correspond au statut du compte connecté.
+
+
 
 ### III.5. Configuration de l'API des produits
 
