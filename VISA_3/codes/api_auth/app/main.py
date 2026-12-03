@@ -40,22 +40,22 @@ async def login():
 
 @app.post("/login")
 async def login(user: User):
-    # Check if the user exists in the database and if the password is correct
+    # Check if the user is in the database and if the password is correct and send back the status of the user
+    response:dict = {    
+        "status": "Error", 
+        "message": "Go see the logs for more information",
+    }
+    
     bdd = get_db_connection()
-
     try:
         with bdd.cursor() as cursor:
-            sql = """
-                SELECT Email, Pass, Statut
-                FROM Utilisateur
-                WHERE Email = %s AND Pass = %s
-            """
+            sql = "SELECT Email, Pass, Statut FROM Utilisateur WHERE Email=%s AND Pass=%s"
             cursor.execute(sql, (user.username, user.password))
-            result = cursor.fetchone()
-
+            result:dict = cursor.fetchone()
+    
     finally:
         bdd.close()
-
+    
     if result:
         response = {
             "status": "Success",
@@ -67,5 +67,7 @@ async def login(user: User):
             status_code=401,
             detail="Invalid username or password"
         )
-
+    
     return response
+
+
