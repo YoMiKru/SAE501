@@ -444,7 +444,7 @@ Enfin, si l'authentification a réussi, on retourne le dictionnaire response au 
 return response
 ```
 
-> **Preuve de fonctionnement :** captures d'un test de connexion réussi et d'un test avec un mot de passe incorrect. On doit voir une connexion acceptée dans le premier cas et une réponse HTTP `401` dans le second.
+> **Preuve de fonctionnement :** captures d'un test de connexion réussi et d'un test avec un mot de passe incorrect. On doit voir une connexion acceptée dans le premier cas et une réponse négative dans le second.
 
 ![](images/visa_3/api_connexion_mdp_faux.png)
 
@@ -690,6 +690,11 @@ Puisque le nom du fichier est différent du précédent, il ne faut pas oublier 
 
 > **Preuve de fonctionnement :** capture de l'interface web après une connexion réussie, puis après une tentative avec des identifiants incorrects. Montre également que le menu affiché correspond au statut du compte connecté.
 
+![](images/visa_3/connexion_simplleuser.png)
+![](images/visa_3/connexion_simpleuser_reussi.png)
+
+![](images/visa_3/connexion_superuser.png)
+![](images/visa_3/connexion_superuser_reussi.png)
 
 
 ### III.5. Configuration de l'API des produits
@@ -850,7 +855,13 @@ Important : les filtres sont appliqués en PHP, après récupération de la list
 
 Cette modification permet donc de rendre la page d'accueil plus dynamique, tout en séparant mieux les responsabilités entre notre interface PHP, notre API FastAPI et notre base de données MariaDB.
 
-> **Preuve de fonctionnement à ajouter :** capture de la page d'accueil affichant les produits récupérés depuis l'API. Ajoute aussi une capture du formulaire de filtre, puis deux captures avec des sélections différentes (ville et BIO) pour montrer que la liste affichée change correctement.
+> **Preuve de fonctionnement :** capture de la page d'accueil affichant les produits récupérés depuis l'API. 
+
+![](images/visa_3/produit_filtre_all.png)
+![](images/visa_3/produit_filtre_bio_grenoble.png)
+![](images/visa_3/produit_filtre_non_bio_lannionpng.png)
+
+
 
 ---
 
@@ -893,9 +904,14 @@ Pour tester l'API, on peut utiliser, depuis le conteneur `web`, une requête DEL
 curl -X DELETE http://api_products:8001/products/12
 ```
 
-> **Preuve de fonctionnement à ajouter :** capture du terminal montrant la commande `curl -X DELETE` et la réponse JSON de réussite. Utilise un produit de test ou un produit que tu peux réellement supprimer.
+> **Preuve de fonctionnement :** capture du terminal montrant la commande `curl -X DELETE` et la réponse JSON de réussite. 
 
-Ici, 12 correspond à l'identifiant du produit à supprimer. 
+![](images/visa_3/popcorn_present.png)
+
+![](images/visa_3/pop_up_delete.png)
+
+![](images/visa_3/popcorn_non_present.png)
+
 
 On obtient la réponse de l'API : 
 
@@ -903,15 +919,17 @@ On obtient la réponse de l'API :
 {"status":"Success","message":"Le produit 12 a été supprimé"}
 ```
 
-> **Preuve de fonctionnement à ajouter :** capture de la liste des produits ou de la base de données après la suppression, montrant que le produit ciblé n'est plus présent.
+> **Preuve de fonctionnement :** capture de la liste des produits ou de la base de données après la suppression, montrant que le produit ciblé n'est plus présent.
+
+Le popcorn a réellement été supprimé. 
+
+![](images/visa_3/bdd_popcorn.png)
 
 Pour que la page delete_product.php puisse utiliser l'API, elle doit être entièrement revue. Pour commencer, on supprime toute la partie de connexion à la base de données qui permettait de récupérer la liste des produits. On remplace ça par l'utilisation de l'API, comme dans ``index.php``. 
 
 Dans le fichier ``delete_product.php,`` on retrouve le formulaire utilisant la méthode ``POST`` et avec l'action delete_action.php. On va garder cette configuration mais on va légèrement modifier le "name" de l'option du formulaire et passer de ``name="nom"`` à ``name="id"``. On récupère l'ID du produit. 
 
 Et dans le fichier ``delete_action.php``, repris de zéro, on récupère la valeur de l'identifiant envoyé avec la méthode POST. On supprime ensuite le produit via cURL et la méthode DELETE. On ajoute également une fenêtre pop-up indiquant si l'opération a été une réussite ou non. 
-
-> **Preuve de fonctionnement à ajouter :** capture de la page de suppression avec la liste des produits, puis capture de la fenêtre pop-up après suppression. Ajoute une dernière capture de la liste actualisée où le produit supprimé n'apparaît plus.
 
 ```php
 <?php
@@ -967,8 +985,6 @@ Dans le fichier ``docker-compose.yaml``, on ajoute la ligne suivante pour le ser
 - ./web/code/public/assets/images:/var/www/html/assets/images/
 ```
 
-> **Preuve de fonctionnement à ajouter :** capture du `docker-compose.yaml` montrant que le même dossier d'images est monté dans les conteneurs `web` et `api_products`. Tu peux aussi montrer le fichier image créé dans le dossier sur l'hôte après un ajout.
-
 Puisque le service web ne fait que lire le dossier contenant les images et que l'écriture des images se fait désormais via le service `api_products`, on peut affiner les droits d'accès aux dossiers. 
 
 Pour l'ajout d'un produit, l'API attend une requête utilisant la méthode POST avec différents arguments. Les données envoyées dépendent du choix effectué dans le formulaire : sélection d'un producteur déjà enregistré ou ajout d'un nouveau producteur. L'image du produit est également envoyée si elle a été renseignée. 
@@ -989,7 +1005,9 @@ Cette requête permet d'ajouter un produit avec comme producteur dont l'identifi
 {"status":"Success","message":"Produit ajouté avec succès","product_id":12,"image_path":null}
 ```
 
-> **Preuve de fonctionnement à ajouter :** capture du terminal montrant la commande cURL et la réponse JSON de réussite. Ajoute ensuite une capture de la page d'accueil où le nouveau produit apparaît.
+> **Preuve de fonctionnement :** capture du terminal montrant la commande cURL et la réponse JSON de réussite. Ajoute ensuite une capture de la page d'accueil où le nouveau produit apparaît.
+
+![](images/visa_3/curl_add.png)
 
 Désormais, on peut mettre à jour la page add_product pour qu'elle utilise l'API. Pour ce faire, on doit modifier la manière dont la page obtient la liste des producteurs, avant, c'est PHP qui regardait dans la BDD, maintenant, on doit passer par l'API. 
 
@@ -999,7 +1017,9 @@ On demande la liste des produits auprès de l'API `api_products`s grâce à l'en
 
 Pour récupérer uniquement ce qui nous intéresse, les noms et prénoms des producteurs **SANS** doublon, on crée une liste des producteurs déjà connus en lisant petit à petit la liste.
 
-> **Preuve de fonctionnement à ajouter :** capture du formulaire d'ajout montrant la liste des producteurs. Vérifie que chaque producteur n'apparaît qu'une seule fois, même s'il possède plusieurs produits. 
+> **Preuve de fonctionnement :** capture du formulaire d'ajout montrant la liste des producteurs. Vérifie que chaque producteur n'apparaît qu'une seule fois, même s'il possède plusieurs produits. 
+
+![](images/visa_3/liste_producteur_sans_doublon.png)
 
 ```php
             <?php
@@ -1088,8 +1108,39 @@ if (isset($data['status']) && $data['status'] === "Success") {
 }
 ```
 
-> **Preuves de fonctionnement à ajouter :** prévois trois cas depuis l'interface : ajout avec un producteur existant, ajout avec un nouveau producteur, puis ajout avec une image. Pour le dernier cas, montre également que l'image s'affiche sur la page d'accueil.
+> **Preuves de fonctionnement :** prévois trois cas depuis l'interface : ajout avec un producteur existant, ajout avec un nouveau producteur, puis ajout avec une image. Pour le dernier cas, montre également que l'image s'affiche sur la page d'accueil.
+
+![](images/visa_3/ajout_producteur_existant.png)
+![](images/visa_3/ajout_producteur_nouveau_avec_image.png)
+![](images/visa_3/ajout_verifiee.png)
 
 Dans tous les cas, qu'il s'agisse d'un échec ou d'une réussite, on revient sur la page d'ajout de produit. On peut ensuite consulter la page d'accueil pour vérifier que le produit a bien été ajouté. 
 
---- 
+## Points de vigilance
+
+La séparation du projet en plusieurs conteneurs Docker implique de bien vérifier la communication entre les différents services. Les API doivent utiliser le nom du service MariaDB (mariadb) pour se connecter à la base de données, et les pages PHP doivent utiliser les noms des services API (api_auth et api_products). Il ne faut pas utiliser localhost pour communiquer entre les conteneurs, car cela désigne le conteneur lui-même.
+
+Les API utilisent également des dépendances Python qui doivent être présentes dans leur fichier requirements.txt. Par exemple, python-multipart est nécessaire pour recevoir les formulaires contenant des fichiers avec FastAPI. Après une modification des dépendances, il faut reconstruire l'image Docker du service concerné pour que les changements soient pris en compte.
+
+La gestion des images demande aussi une attention particulière. Comme les images sont envoyées depuis l'API des produits, le dossier dans lequel elles sont enregistrées doit être partagé entre les conteneurs api_products et web. Il faut donc vérifier que les deux services utilisent bien le même volume Docker et que les permissions permettent à l'API d'écrire les fichiers.
+
+Améliorations possibles
+
+Plusieurs améliorations pourraient être apportées à cette architecture afin d'améliorer sa sécurité et ses performances :
+- Sécurisation des communications : actuellement, les communications entre les services reposent sur le réseau Docker. Pour un déploiement plus sécurisé, il serait possible de mettre en place HTTPS avec des certificats TLS, notamment pour les échanges qui transitent par des réseaux non maîtrisés. Il faudrait également sécuriser les accès aux API afin qu'elles ne puissent pas être utilisées librement.
+- Sécurisation des mots de passe : les mots de passe ne devraient pas être stockés directement dans la base de données. Il serait préférable d'utiliser un algorithme de hachage adapté.
+- Séparation des données producteurs : actuellement, les informations des producteurs sont récupérées à travers l'API des produits. Il serait possible de créer une API dédiée aux producteurs, permettant de récupérer leur liste, de les ajouter ou de les modifier indépendamment des produits. Cela éviterait notamment de récupérer plusieurs fois les mêmes producteurs à travers les résultats d'une jointure.
+- Optimisation des requêtes : certaines opérations pourraient être améliorées en limitant les données récupérées depuis MariaDB et en utilisant des requêtes SQL plus ciblées. Par exemple, les filtres pourraient être directement appliqués dans les requêtes de l'API plutôt que de récupérer tous les produits avant de les filtrer dans PHP.
+
+
+## Conclusion du VISA_3
+
+Dans cette partie, l'architecture du projet a été modifiée afin de séparer davantage les différentes fonctionnalités. Le site Web conserve son rôle d'interface utilisateur, tandis que les traitements liés à l'authentification et à la gestion des produits sont désormais réalisés par deux API développées avec FastAPI.
+
+La communication entre les différents services se fait à travers le réseau Docker. Les pages PHP utilisent cURL pour envoyer des requêtes aux API, qui communiquent ensuite avec MariaDB pour récupérer ou modifier les données. Cela permet de ne plus accéder directement à la base de données depuis les pages PHP.
+
+L'API d'authentification gère la vérification des identifiants et la récupération du statut de l'utilisateur. L'API des produits permet quant à elle de récupérer, ajouter et supprimer des produits. L'ajout prend également en charge la création d'un nouveau producteur et l'envoi d'une image, qui est ensuite enregistrée dans un dossier partagé entre les conteneurs Web et API.
+
+Enfin, plusieurs vérifications ont été réalisées à l'aide de requêtes cURL, des logs Docker et des logs MariaDB. Elles permettent de contrôler le fonctionnement des API, les échanges avec la base de données et les différentes opérations disponibles depuis l'interface Web.
+
+Cette nouvelle organisation rend le projet plus modulaire et facilite la séparation entre l'interface, les traitements applicatifs et le stockage des données. Elle constitue également une base plus évolutive pour les prochaines versions.
