@@ -6,11 +6,46 @@ if (!isset($_SESSION['email']) || $_SESSION['statut'] !== 'admin') {
     exit();
 }
 
-require_once '/var/www/src/includes/database.php';
-$db = getDatabase();
-$msg = $_GET['msg'] ?? '';
-$err = $_GET['err'] ?? '';
+$products = [];
+
+try {
+    error_log("Initialisation des données des produits");
+
+    $ch = curl_init("http://api_products:8001/products");
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+
+    $response = curl_exec($ch);
+
+    if ($response === false) {
+        throw new Exception(curl_error($ch));
+    }
+
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($httpCode !== 200) {
+        throw new Exception("Code HTTP inattendu : " . $httpCode);
+    }
+
+    $data = json_decode($response, true);
+
+    if (!is_array($data) || !isset($data['products']) || !is_array($data['products'])) {
+        throw new Exception("Réponse JSON invalide");
+    }
+
+    $products = $data['products'];
+
+} catch (Exception $e) {
+    if (isset($ch) && is_resource($ch)) {
+        curl_close($ch);
+    }
+
+    error_log("Appel de api_products échoué : " . $e->getMessage());
+}
+
 ?>
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -24,23 +59,18 @@ $err = $_GET['err'] ?? '';
 
 <main>
     <h2>Suppression d'un produit</h2>
-
-    <?php
-    if ($msg) echo "<p class=\"message-success\">".htmlspecialchars($msg)."</p>";
-    if ($err) echo "<p class=\"message-error\">".htmlspecialchars($err)."</p>";
-    ?>
-
-    <form method="POST" action="/pages/delete_action.php">
+    <form method="POST" action="delete_action.php">
         <label>Produit à supprimer :</label><br>
-        <select name="produit" required>
+        <select name="id" required>
             <option value="">-- Sélectionner --</option>
             <?php
-            $res = $db->query("SELECT NoProduit, Nom FROM Produit");
-            while ($row = $res->fetch(PDO::FETCH_ASSOC)) {
+            foreach ($products as $row) {
                 echo "<option value='" . htmlspecialchars($row['NoProduit']) . "'>" . htmlspecialchars($row['Nom']) . "</option>";
             }
             ?>
-        </select><br><br>
+        </select>
+        
+        <br><br>
 
         <!-- Captcha -->
         <div class="captcha-container">

@@ -653,7 +653,7 @@ async def read_root(ville: str = "*"):
                 ON Produit.NoProducteur = Producteur.NoProducteur
             """
 
-            if ville != "*": # A revoir, le code PHP ne 
+            if ville != "*":
                 sql += " WHERE Producteur.Ville = %s"
                 cursor.execute(sql, (ville,))
             else:
@@ -790,86 +790,107 @@ async def read_root(id:int):
     return response
 ```
 
+Pour tester l'API, on peut depuis le conteneur web, utiliser une requête DELETE via CURL en indiquant directement son identifiant dans l'URL :
+
+```bash
+curl -X DELETE http://api_products:8001/products/12
+```
+
+Ici, 12 correspond à l'identifiant du produit à supprimer. 
+
+On obtient la réponse de l'API : 
+
+```json
+{"status":"Success","message":"Le produit 12 a été supprimé"}
+```
+
+Pour que la page delete_product.php puisse utiliser l'API, elle doit être entièrement revu. Pour commencer, on supprime toute la partie de connexion à la base de donnée qui permettait de récupérer la liste des produits. On remplace ça par l'utilisation de l'API, comme dans ``index.php``. 
+
+Dans le fichier ``delete_product.php,`` on retrouve le formulaire utilisant la méthode ``POST`` et avec l'action delete_action.php. On va garder cette configuration mais on va légèrement modifier le "name" de l'option du formulaire et passer de ``name="nom"`` à ``name="id"``. On récupère l'ID du produit. 
+
+Et dans le fichier ``delete_action.php``, repris à 0, on récupère la valeur de l'id envoyé avec la méthode POST. On supprime ensuite le produit via CURL et la méthode DELETE. On ajoute également une pop up indiquant si l'opération à été une réussite ou non. 
+
+```php
+<?php
+session_start();
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||
+    !isset($_POST['email'], $_POST['password'])) {
+    header('Location: /pages/login.php');
+    exit();
+}
+
+$id = $_POST['id'];
+
+error_log("LOG : " . $id);
+
+$ch = curl_init("http://api_products:8001/products/" . $id);
+
+curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "DELETE");
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+// Décodage de la réponse JSON
+$data = json_decode($response, true);
+
+// Vérification du statut
+if (isset($data['status']) && $data['status'] === "Success") {
+    echo "<script>
+        alert('Produit supprimé avec succès !');
+    </script>";
+} else {
+    echo "<script>
+        alert('Erreur lors de la suppression du produit.');
+    </script>";
+}
+
+?>
+```
+
 ---
 
 **Fonction d'insertion**
 
-La fonction d'insertion va être un peu plus complexe. L'API va devoir recevoir, en plus des informations du produit, une image correspondant au produit.
+Le portage de la fonction d'insertion de l'API product a été fait par Claude. Il y avait beaucoup de détail : l'option d'ajout d'un producteur, les arguments classiques et l'image du produit qu'il fallait gérer. 
 
-Pour ce faire, on ne va pas utiliser le même encodage que précédemment. On a utilisé le JSON depuis le début, là on va utiliser multipart/form-data côté PHP. Côté API, on va utiliser UploadFile de la librairie FastAPI.
+Mais ça reprend le fonctionnement exacte du fichier ``add_action.php`` fait précédemment. Il faisait également l'écriture de l'image dans le répertoire correspondant. C'est désormais l'API qui s'en occupe. 
 
-Pour être honnête, entre la gestion de l'image, l'ajout éventuel d'un nouveau producteur, la vérification des insertions, etc., j'ai confié le fichier add_action.php à une IA pour faire la portabilité vers l'API. Cette partie a besoin de la librairie Pillow, on l'ajoute au fichier requirements.txt, car elle apporte des fonctionnalités de traitement et de vérification des images. Et également la librairie python-mulitpart. 
+Dans le fichier ``docker-compose.yaml``, on ajoute la ligne suivante pour le service api_product : 
 
-**Réception des données**
+```yaml
+- ./web/code/public/assets/images:/var/www/html/assets/images/
+```
 
-Contrairement aux routes précédentes, on ne peut pas simplement récupérer les informations avec un modèle Pydantic classique. En effet, on transmet ici plusieurs champs textuels ainsi qu'un fichier image dans une même requête.
+Puisque le service web ne fait que lire le dossier contenant les images et que l'écriture des images se fait désormais via le service api_product, on peut affiner les droits d'accès aux dossiers. 
 
-On utilise donc Form() pour récupérer les informations textuelles et File() pour récupérer l'image. Le paramètre image est associé à UploadFile, qui permet à FastAPI de recevoir et de manipuler le fichier envoyé.
+Pour l'ajout d'un produit, l'api attend une requête utilisant la méthode POST avec différents arguments. En fonction de qu'on lui fournit : la sélection d'un producteur, l'ajout d'un producteur et la 
 
-Les informations récupérées sont les suivantes :
-- product_name : nom du produit.
-- price : prix au kilo.
-- bio : indique si le produit est issu de l'agriculture biologique.
-- producteur : identifiant du producteur existant ou valeur "nouveau" si on souhaite en créer un.
-- producteur_nom, producteur_prenom et producteur_ville : informations nécessaires uniquement lorsqu'on souhaite ajouter un nouveau producteur.
-- image : fichier image transmis avec la requête. Ce paramètre est facultatif.
+On peut tester l'ajout d'un produit depuis le bash du service web :
 
-**Gestion du producteur**
+```bash
+curl -X POST http://api_products:8001/products \
+  -F "product_name=Pommes" \
+  -F "price=2.50" \
+  -F "bio=1" \
+  -F "producteur=1"
+```
 
-On commence par vérifier si le producteur transmis existe déjà ou s'il faut en créer un nouveau.
+Cette requête permet d'ajouter un produit avec comme producteur ayant d'indice 1 et sans image : 
 
-Dans le cas où la valeur de producteur est "nouveau", l'API vérifie que les informations nécessaires (nom, prénom et ville) ont bien été transmises. Elle exécute ensuite une requête SQL INSERT INTO pour ajouter le producteur dans la table Producteur.
+```json
+{"status":"Success","message":"Produit ajouté avec succès","product_id":12,"image_path":null}
+```
 
-Une fois l'insertion effectuée, on récupère automatiquement son identifiant grâce à cursor.lastrowid. Cet identifiant sera utilisé pour associer le nouveau produit à son producteur.
+Désormais, on peut mettre à jour la page add_product pour qu'il utilise l'API. 
 
-Dans le cas contraire, on considère que la valeur reçue correspond à l'identifiant d'un producteur déjà présent dans la base de données. On effectue alors une requête SELECT pour vérifier que celui-ci existe réellement avant de poursuivre.
+> La page add_product.php doit être mis à jour : 
 
-**Gestion de l'image**
+---
 
-C'est la partie qui demande le plus de traitement. On commence par vérifier si une image a effectivement été transmise. Si c'est le cas, on récupère son contenu avec await image.read().
 
-On effectue ensuite plusieurs vérifications :
-- La taille du fichier ne doit pas dépasser 5 Mo.
-- Le fichier doit être une image valide.
-- Son format doit être autorisé : JPEG, PNG, GIF ou WEBP.
-Pour cette dernière vérification, on utilise Pillow. Cette librairie permet notamment d'ouvrir une image et de vérifier son contenu réel avec Image.open() et img.verify(). Cela évite de simplement se fier à l'extension du fichier, qui pourrait être modifiée manuellement.
 
-Une fois ces vérifications effectuées, on génère un nom de fichier à partir du nom du produit. On utilise également un identifiant aléatoire avec uuid afin d'éviter les conflits si plusieurs produits possèdent le même nom.
 
-Par exemple, un produit nommé « Pomme rouge » pourrait obtenir un fichier nommé pomme_rouge_a83f21c4.jpg.
 
-On crée ensuite le dossier de stockage s'il n'existe pas, puis on enregistre l'image avec write_bytes().
-
-Enfin, on prépare le chemin relatif de l'image, par exemple /assets/images/pomme_rouge_a83f21c4.jpg. C'est ce chemin qui sera enregistré dans la base de données, et non le fichier image lui-même.
-
-**Insertion du produit**
-
-Une fois le producteur identifié et l'image éventuellement enregistrée, on peut procéder à l'insertion du produit.
-
-On utilise une requête SQL INSERT INTO sur la table Produit, avec les informations récupérées précédemment :
-- Le nom du produit.
-- Son prix au kilo.
-- Son statut biologique.
-- L'identifiant de son producteur.
-- Le chemin de son image. 
-
-Si aucune image n'a été transmise, la valeur NULL est enregistrée dans le champ ImagePath.
-
-On récupère également l'identifiant du produit créé avec cursor.lastrowid.
-
-**Validation et gestion des erreurs**
-
-Pour terminer, on utilise bdd.commit() afin de valider les modifications effectuées dans la base de données. À l'inverse, si une erreur survient pendant les opérations SQL, on utilise bdd.rollback() pour annuler les modifications non validées.
-
-Une réponse JSON est ensuite renvoyée :
-- En cas de succès, elle contient le statut, un message de confirmation, l'identifiant du produit et le chemin de son image.
-- En cas d'erreur, elle contient un statut Error ainsi qu'un message décrivant le problème.
-Enfin, la connexion à la base de données est systématiquement fermée avec bdd.close() dans le bloc finally.
-
-**Particularité liée à Docker**
-
-Il reste un point important concernant le stockage des images. L'API et le serveur web PHP fonctionnent dans deux conteneurs Docker distincts. Si l'image est enregistrée uniquement dans le système de fichiers du conteneur de l'API, le serveur web ne pourra pas y accéder directement.
-
-Pour résoudre ce problème, on partage le dossier assets/images du serveur web avec le conteneur api_products à l'aide d'un volume Docker. Les deux conteneurs accèdent ainsi aux mêmes fichiers, chacun depuis son propre chemin interne.
-
-Cela permet à l'API de gérer l'enregistrement des images tout en laissant au serveur web la possibilité de les afficher directement.
+> Le fichier add_product.php et add_action sont a refaire. Il faut tester le bon fonctionnement de ces fichiers. Et faire les preuves de fonctionnement partout. 

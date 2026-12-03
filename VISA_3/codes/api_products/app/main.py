@@ -98,7 +98,7 @@ async def read_root(
         with bdd.cursor() as cursor:
 
             # Gestion du producteur
-            if producteur == "nouveau":
+            if producteur == "nouveau-producteur":
 
                 if not producteur_nom or not producteur_prenom or not producteur_ville:
                     return {
@@ -168,12 +168,6 @@ async def read_root(
                         "status": "Error",
                         "message": "Image invalide ou format non autorisé"
                     }
-
-                # Création d'un nom de fichier unique
-                import uuid
-                import re
-                import unicodedata
-                from pathlib import Path
 
                 nom_image = unicodedata.normalize("NFKD", product_name)
                 nom_image = nom_image.encode("ascii", "ignore").decode("ascii")

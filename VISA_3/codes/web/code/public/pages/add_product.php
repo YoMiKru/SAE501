@@ -6,8 +6,50 @@ if (!isset($_SESSION['email']) || $_SESSION['statut'] !== 'admin') {
     exit();
 }
 
-require_once '/var/www/src/includes/database.php';
-$db = getDatabase();
+$producteurs = [];
+
+try {
+    error_log("Initialisation des données des producteurs");
+
+    $ch = curl_init("http://api_products:8001/products");
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+
+    $response = curl_exec($ch);
+
+    if ($response === false) {
+        throw new Exception(curl_error($ch));
+    }
+
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($httpCode !== 200) {
+        throw new Exception("Code HTTP inattendu : " . $httpCode);
+    }
+
+    $data = json_decode($response, true);
+
+    if (!is_array($data) || !isset($data['products']) || !is_array($data['products'])) {
+        throw new Exception("Réponse JSON invalide");
+    }
+
+    foreach ($data['products'] as $product) {
+        $producteurs[] = [
+            'NoProducteur' => $product['NoProducteur'],
+            'Nom' => $product['NomProducteur'],
+            'Prenom' => $product['Prenom']
+        ];
+    }
+
+} catch (Exception $e) {
+    if (isset($ch) && $ch instanceof CurlHandle) {
+        curl_close($ch);
+    }
+
+    error_log("Appel de api_products échoué : " . $e->getMessage());
+}
+
 ?>
 
 <!DOCTYPE html>
@@ -53,35 +95,22 @@ $db = getDatabase();
 
         <label for="nom">Nom du produit :</label><br>
         <input type="text" name="nom" id="nom" required>
-        <br><br>
-
 
         <label for="prix">Prix au kilo (€) :</label><br>
         <input type="number" name="prix" id="prix" step="0.01" min="0" required>
-        <br><br>
-
 
         <label for="bio">Biologique :</label><br>
         <select name="bio" id="bio" required>
             <option value="1">Oui</option>
             <option value="0">Non</option>
         </select>
-        <br>
-        <br>
 
         <label for="producteur">Producteur :</label><br>
-
         <select name="producteur" id="producteur" required>
             <option value="">-- Sélectionner un producteur --</option>
 
             <?php
-            $res = $db->query(
-                "SELECT NoProducteur, Nom, Prenom
-                FROM Producteur
-                ORDER BY Nom, Prenom"
-            );
-
-            while ($row = $res->fetch(PDO::FETCH_ASSOC)) {
+            foreach ($producteurs as $row) {
                 echo '<option value="' . htmlspecialchars($row['NoProducteur']) . '">'
                     . htmlspecialchars($row['Nom'] . ' ' . $row['Prenom'])
                     . '</option>';
@@ -90,33 +119,25 @@ $db = getDatabase();
 
             <option value="nouveau">+ Ajouter un nouveau producteur</option>
         </select>
-
-
             <div id="nouveau-producteur" class="producteur-nouveau">
 
                 <label for="producteur_nom">Nom du producteur :</label><br>
                 <input type="text" name="producteur_nom" id="producteur_nom">
-                <br><br>
 
                 <label for="producteur_prenom">Prénom du producteur :</label><br>
                 <input type="text" name="producteur_prenom" id="producteur_prenom">
-                <br><br>
 
                 <label for="producteur_ville">Ville :</label><br>
                 <input type="text" name="producteur_ville" id="producteur_ville">
-                <br><br>
-
             </div>
 
 
         <label>Image du produit :</label><br>
-
         <div class="drop-zone" id="drop-zone">
             <span id="drop-text">
                 Glissez-déposez une image ici<br>
                 ou cliquez pour sélectionner un fichier
             </span>
-
             <input
                 type="file"
                 name="image"
