@@ -6,25 +6,25 @@
 
 ## Contexte
 
-Le VISA_3 reprend le projet préparé lors du VISA_2. Cette version consiste à ajouter une API python qui permettra de réaliser les opérations CRUD sur au moins une table de données. 
+Le VISA_3 reprend le projet préparé lors du VISA_2. Cette version consiste à ajouter une API Python qui permettra de réaliser les opérations CRUD sur au moins une table de données. 
 
-Pour rappel, l'acronime **CRUD** désigne **CREATE** (Créer), **READ** (Lire), **UPDATE** (Mettre à jour) et **DELETE** (Supprimer). 
+Pour rappel, l'acronyme **CRUD** désigne **CREATE** (Créer), **READ** (Lire), **UPDATE** (Mettre à jour) et **DELETE** (Supprimer). 
 
-Pour se faire, on va utiliser la librairie Python FastAPI qui, comme son nom l'indique, permet de créer rapidement une API. 
+Pour ce faire, on va utiliser la bibliothèque Python FastAPI qui, comme son nom l'indique, permet de créer rapidement une API. 
 
 ## Partie III : Mise en place d'une API CRUD en Python
 
 Avant de directement adapter les opérations CRUD et de migrer tout le système, on va créer deux nouveaux services : api_auth et api_products. 
 
-Le premier va nous servir de gérer l'authentification et le second pour l'ajout, la lecture,  modification et la suprression de données dans le tableau Produits. 
+Le premier va nous servir à gérer l'authentification. Le second sera utilisé pour ajouter, lire, modifier et supprimer des données dans la table `Produit`. 
 
-Cette séparations permet de conserver une architecture propre, chaque tableau à sa propre API. Cela permet également d'une meilleure sécurisation puisque les API sont indépendantes de chacun.
+Cette séparation permet de conserver une architecture propre : chaque table possède sa propre API. Cela améliore également la sécurité, puisque les API sont indépendantes les unes des autres.
 
 ### III.1. Création des services API à vide
 
-Avant de vouloir tout faire en même temps et de faire des bêtises, on va y aller étape par étape avec la première qui consiste à créer les deux nouveaux services. 
+Avant de tout faire en même temps, on va avancer étape par étape. La première consiste à créer les deux nouveaux services. 
 
-Pour se faire, on développe l'architecture et on ajoute les dossiers et fichiers de configuration correspondants : 
+Pour ce faire, on développe l'architecture et on ajoute les dossiers et fichiers de configuration correspondants : 
 
 ```text
 SAE501/
@@ -56,14 +56,14 @@ SAE501/
 
 Création du **Dockerfile** : 
 
-Les deux services sont des services "miroirs", ils n'ont pas le même rôle mais on le même fonctionnement. Ils ont donc la même configuration. 
+Les deux services sont des services « miroirs » : ils n'ont pas le même rôle, mais leur fonctionnement et leur configuration sont similaires. Ils ont donc la même configuration. 
 
-- Image de départ basé sur **Python** : python:3.11.15-slim-trixie
-- utilisation de dépendances : **fastapi** et **uvicorn**. Ils sont notés dans le fichier **requirments.txt**
-- Installation des dépendances à partir du fichier requirments.txt
+- Image de départ basée sur **Python** : python:3.11.15-slim-trixie
+- utilisation de dépendances : **fastapi** et **uvicorn**. Ils sont notés dans le fichier **requirements.txt**
+- Installation des dépendances à partir du fichier requirements.txt
 - Par mesure d'autonomie du conteneur, on **copie le répertoire app/**
 - On expose l'utilisation du **port 8001**, utilisé pour communiquer avec l'API. 
-- On lance **uvicorn** avec les paramètres correspondant qui va executer le programme situé dans le répertoire. 
+- On lance **uvicorn** avec les paramètres correspondant qui va exécuter le programme situé dans le répertoire. 
 
 On retrouve donc le Dockerfile suivant : 
 
@@ -82,7 +82,12 @@ EXPOSE 8001
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8001"]
 ```
 
-Maintenant que la configuration du Dockerfile a été fait, on va ajouter les deux services dans le fichier **docker-compose.yaml** qui se trouve à la racine de la version du projet. 
+> **Preuve de fonctionnement :** capture du terminal après la construction et le démarrage des deux services, avec `docker compose ps` montrant `api_auth` et `api_products` à l'état `Up`.
+
+![](images/visa_3/first_start_apis.png)
+
+
+Maintenant que la configuration du Dockerfile a été faite, on va ajouter les deux services dans le fichier **docker-compose.yaml** qui se trouve à la racine de la version du projet. 
 
 > Pour rappel : 
 >
@@ -133,11 +138,11 @@ Service ``api_auth`` : <br>
 - networks: - app_network : Connecte le service au réseau Docker app_network, permettant la communication avec les autres conteneurs du réseau.
 
 Service ``api_products`` : <br>
-Les paramètres sont identiques à ceux de api_auth, mais s'appliquent à l'API de gestion des produits, avec son propre Dockerfile et son propre répertoire de code source (./api_products/app).
+Les paramètres sont identiques à ceux de `api_auth`, mais ils s'appliquent à l'API de gestion des produits, avec son propre Dockerfile et son propre répertoire de code source (`./api_products/app`).
 
 ### III.2. Test de fonctionnement avec retour simple
 
-Pour vérifier que les services fonctionnent correctement, on va ajouter un petit programme dans le fichier main.py avec l'API pour qu'il renvoit un simple JSON contenant un "Hello World". 
+Pour vérifier que les services fonctionnent correctement, on va ajouter un petit programme dans le fichier main.py avec l'API pour qui renvoie un simple JSON contenant un "Hello World". 
 
 ```python
 import fastapi
@@ -161,7 +166,11 @@ root@87263dc7b061:/var/www/html# curl http://api_products:8001
 {"Hello":"World"}
 ```
 
-La résolution de nom se fait par Docker, le nom des conteneurs permettent la connexion entre conteneur. Et comme on peut l'observer, on obtient une réponse. 
+> **Preuve de fonctionnement :** capture du terminal montrant les deux réponses `Hello World` obtenues depuis le conteneur `web`. Cette preuve valide la communication entre les conteneurs et les deux API.
+
+![](images/visa_3/hello_world_api.png)
+
+La résolution des noms est assurée par Docker : le nom de chaque conteneur permet aux autres services du réseau de le joindre. Les deux API renvoient bien une réponse. 
 
 On peut également voir les requêtes dans les logs des services API : 
 ```bash
@@ -183,16 +192,68 @@ api_products  | INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C t
 api_products  | INFO:     172.18.0.4:56410 - "GET / HTTP/1.1" 200 OK
 ```
 
+> **Preuve de fonctionnement :** capture des logs des deux API montrant leur démarrage et les requêtes `GET /` avec le code HTTP `200 OK`.
+
+![](images/visa_3/logs_apis_hello_world.png)
+
 On a donc la confirmation que la connexion API fonctionne. La prochaine étape est de programmer l'API pour qu'elle réponde au cahier des charges. 
 
 ### III.3. Configuration de l'API d'authentification
 
-**INFORMATION : J'ai comme habitude de commenter dans mes codes, la plupart du temps je mélange l'anglais et le français. Les commentaires en anglais sont aussi ajoutées à la main :)**
+**J'ai comme habitude de commenter dans mes codes, la plupart du temps je mélange l'anglais et le français. Les commentaires en anglais sont aussi ajoutées à la main :)**
 
 Pour qu'on puisse utiliser les variables d'environnement, on va déjà les ajouter ! <br>
 On ajoute les lignes de la section "environment". Elles correspondent aux variables configurées plus haut dans le fichier pour le service MariaDB.  
 
 ```yaml
+services:
+  web:
+    build: ./web
+    ports:
+      - "8080:80"
+
+    volumes:
+      - ./web/code/public:/var/www/html
+      - ./web/code/src:/var/www/src
+      - ./logs:/var/www/logs
+
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_NAME: BDD_VISA2
+      DB_USER: mariadb_user
+      DB_PASSWORD: "05102006"
+
+    depends_on:
+      - mariadb
+
+    networks:
+      - app_network
+
+  ###########################################
+  mariadb:
+    build: ./mariadb
+    container_name: mariadb
+    restart: unless-stopped
+
+    environment:
+      MARIADB_ROOT_PASSWORD: "05102006"
+      MARIADB_DATABASE: "BDD_VISA2"
+      MARIADB_USER: "mariadb_user"
+      MARIADB_PASSWORD: "05102006"
+
+    volumes:
+      # Stockage réel de la base dans le projet
+      - ./mariadb/data:/var/lib/mysql
+
+      # Script d'initialisation
+      - ./mariadb/23-ProduitsGourmands.sql:/docker-entrypoint-initdb.d/23-ProduitsGourmands.sql:ro
+
+    networks:
+      - app_network
+
+    command: --general-log=1 --log-output=TABLE
+
   ############################################
   api_auth:
     build: ./api_auth
@@ -228,13 +289,22 @@ On ajoute les lignes de la section "environment". Elles correspondent aux variab
 
     depends_on:
       - mariadb
+
     volumes:
       - ./api_products/app:/app
+      - ./web/code/public/assets/images:/var/www/html/assets/images/        # Explication donnée plus tard pour cet ajout de volume
     networks:
       - app_network
+
+  # Pour les deux APIs, on ne les exposes pas sur le port de l'hôte, 
+  # elles sont accessibles uniquement via le réseau interne du docker-compose.
+
+networks:
+  app_network:
+    driver: bridge
 ```
 
-Une fois que c'est fait, on va pouvoir développer l'API d'authentification. Pour commencer, on va faire des expérience : 
+Une fois que c'est fait, on va pouvoir développer l'API d'authentification. Pour commencer, on va faire quelques expériences : 
 
 ```python
 import fastapi
@@ -251,7 +321,11 @@ async def login():
     return {"message": "Login endpoint"}
 ```
 
-Avec cette nouvelle petite partie, on va tester 1 chose : vérifier les endpoints et le fonctionnement de l'API pour voir si il répond bien ce qu'on lui demande. Si on exécute ces deux commandes, on observe bien qu'on a deux réponses différentes. Cette étape permet de "déclarer" à l'API que on peut avoir des requêtes GET avec tel ou tel point de terminaison. 
+> **Preuve de fonctionnement :** capture des réponses obtenues avec les deux commandes cURL, montrant que chaque endpoint renvoie bien le JSON attendu.
+
+![](images/visa_3/api_different_endpoint.png)
+
+Avec cette nouvelle petite partie, on va tester 1 chose : vérifier les endpoints et le fonctionnement de l'API pour voir s'il répond bien ce qu'on lui demande. Si on exécute ces deux commandes, on observe bien qu'on a deux réponses différentes. Cette étape permet de "déclarer" à l'API que l'on peut avoir des requêtes GET avec tel ou tel point de terminaison. 
 
 ```bash
 root@fc30c52265f6:/var/www/html# curl http://api_auth:8001/helloworld
@@ -274,9 +348,9 @@ api_auth  | INFO:     172.18.0.5:39228 - "GET /helloworld HTTP/1.1" 200 OK
 api_auth  | INFO:     172.18.0.5:49866 - "GET /login HTTP/1.1" 200 OK
 ```
 
-Une fois qu'on a bien vérifier que la connectivité se fait, on peut créer une fonction qui va initier la connexion avec la base de donnée MariaDB. Pour se faire on utilise la librairie **pymysql**. 
+Une fois qu'on a bien vérifié que la connectivité se fait, on peut créer une fonction qui va initier la connexion avec la base de données MariaDB. Pour ce faire on utilise la bibliothèque **PyMySQL**. 
 
-J'ai déjà essayé d'utiliser la librairie **mariadb** mais l'installation échoue lors du déployement du service due, à ce que j'ai compris, à des erreurs de compilation de code C (la librairie n'étant pas précompilée). La librairie **pymysql** étant créé entièrement en Python fonctionne sans erreurs. On ajoute cette librairie dans le fichier requierments.txt. 
+J'ai déjà essayé d'utiliser la librairie **mariadb** mais l'installation échoue lors du déploiement du service due, à ce que j'ai compris, à des erreurs de compilation de code C (la librairie n'étant pas précompilée). La bibliothèque **PyMySQL** étant créé entièrement en Python fonctionne sans erreurs. On ajoute cette librairie dans le fichier requirements.txt. 
 
 On retrouve donc la fonction suivante : 
 
@@ -300,9 +374,16 @@ def get_db_connection():
     )
 ```
 
-Pour la récupération de variable d'environnement, on utilise la librairie **os**. La librairie faisant déjà partie intégrante de la bibliothèque Python 3.xx, on a pas besoin de l'ajouter dans le fichier requierments.txt. 
+> **Preuve de fonctionnement :** capture d'un test réel de connexion à MariaDB ou des logs montrant que l'API démarre et parvient à interroger la base. Ne montre pas les mots de passe.
 
-On peut désormais créer la dernière partie de cette API : la **méthode POST**. Pour rappel, jusqu'à maintenant on a utilisé la **méthode GET** qui permet de récupérer des informations depuis un serveur, sans modifier ses données. Alors que la méthode POST permet d'envoyer des informations à un serveur, généralement pour créer ou traiter une ressource. Dans notre cas, ce sont les identifiants et mots de passes des utilisateurs. 
+![](images/visa_3/logs_communication_mariadb_api_auth.png)
+
+Et comme on peut le voir dans la capture suivante la correspondance IP : 
+![](images/visa_3/correspondance_ip.png)
+
+Pour la récupération de variable d'environnement, on utilise la librairie **os**. La librairie faisant déjà partie intégrante de la bibliothèque Python 3.xx, on a pas besoin de l'ajouter dans le fichier requirements.txt. 
+
+On peut désormais créer la dernière partie de cette API : la **méthode POST**. Pour rappel, jusqu'à maintenant on a utilisé la **méthode GET** qui permet de récupérer des informations depuis un serveur, sans modifier ses données. Alors que la méthode POST permet d'envoyer des informations à un serveur, généralement pour créer ou traiter une ressource. Dans notre cas, ce sont les identifiants et mots de passe des utilisateurs. 
 
 Pour commencer, on déclare notre endpoint avec le décorateur @app.post("/login"). On définit également un paramètre user de type User, qui correspond au modèle Pydantic créé précédemment. Celui-ci permet de vérifier et de structurer les données reçues dans la requête.
 
@@ -363,6 +444,10 @@ Enfin, si l'authentification a réussi, on retourne le dictionnaire response au 
 return response
 ```
 
+> **Preuve de fonctionnement :** captures d'un test de connexion réussi et d'un test avec un mot de passe incorrect. On doit voir une connexion acceptée dans le premier cas et une réponse HTTP `401` dans le second.
+
+![](images/visa_3/api_connexion_mdp_faux.png)
+
 On a donc la partie, complète, suivante : 
 
 ```python
@@ -384,11 +469,17 @@ async def login(user: User):
     finally:
         bdd.close()
     
-    if result["Email"] == user.username and result["Pass"] == user.password:
-        response = {"status": "Success", "user": result["Email"], "admin": result["Statut"] == 1 if result["Statut"] is "admin" else False} 
-        # La colonne "Status" du tableau des utilisateurs permet de savoir la hiérarchie de l'utilisateur entre "user" et "admin" 
-    elif 
-        raise fastapi.HTTPException(status_code=401, detail="Invalid username or password")        
+    if result:
+        response = {
+            "status": "Success",
+            "user": result["Email"],
+            "admin": result["Statut"] == "admin"
+        }
+    else:
+        raise fastapi.HTTPException(
+            status_code=401,
+            detail="Invalid username or password"
+        )
     
     return response
 ```
@@ -397,7 +488,7 @@ Ce qu'il nous reste à dire pour la partie authentification est d'adapter le cod
 
 ### III.4. Adaptation du code d'authentification PHP
 
-Actuellement, le code d'authentification PHP a son propre système d'authenfication de la base de donnée de donnée MariaDB et surtout demande de lui même les informations. 
+Actuellement, le code d'authentification PHP a son propre système d'authentification de la base de données de donnée MariaDB et surtout demande de lui même les informations. 
 
 Pour une meilleure compréhension, on va partir d'un fichier PHP vierge : login_api.php où on reprend uniquement certains éléments de login_action.php : 
 
@@ -421,7 +512,7 @@ exit();
 
 Ce code permet de préparer le traitement d'une connexion utilisateur. Il vérifie que les informations nécessaires ont bien été envoyées depuis le formulaire de connexion, récupère et nettoie l'adresse e-mail, puis prépare la redirection de l'utilisateur vers une autre page. La gestion de la session permet de conserver les informations de connexion entre les différentes pages du site.
 
-Pour la requête vers l'API, on va utiliser **cURL** (Client URL) qui permet d'emmetre différent requête à des URLs en tant que client. Dans notre cas, on va émettre une requête avec la méthode **POST**. Pour ce faire, on a cette syntaxe : 
+Pour la requête vers l'API, on va utiliser **cURL** (Client URL) qui permet d'émettre différentes requêtes à des URLs en tant que client. Dans notre cas, on va émettre une requête avec la méthode **POST**. Pour ce faire, on a cette syntaxe : 
 
 ```php
     $donnees = array(
@@ -446,11 +537,11 @@ Pour la requête vers l'API, on va utiliser **cURL** (Client URL) qui permet d'e
     curl_close($ch);
 ```
 
-La variable ``$donnees`` est un tableau correspondant aux données qu'on souhaite envoyer vers l'API. Dans notre cas, on va vouloir envoyer l'addresse Email de l'utilisateur et son mot de passe. 
+La variable ``$donnees`` est un tableau correspondant aux données qu'on souhaite envoyer vers l'API. Dans notre cas, on va vouloir envoyer l'adresse e-mail de l'utilisateur et son mot de passe. 
 
-La fonction ``curl_init()`` permet d'initialiser une nouvelle session cURL et de retourner un descripteur (handle) cURL destiné à être utilié avec d'autres fonctions comme ``curl_setopt()``, ``curl_exec()`` ou encore ``curl_close()``. 
+La fonction ``curl_init()`` permet d'initialiser une nouvelle session cURL et de retourner un descripteur (handle) cURL destiné à être utilisé avec d'autres fonctions comme ``curl_setopt()``, ``curl_exec()`` ou encore ``curl_close()``. 
 
-La fonction ``curl_setopt_array()`` est une variante de ``curl_setopt()`` qui permet de spécifier différents paramètres sous la forme d'un tableau. On y renseigne nottament 3 paramètres pertinents : 
+La fonction ``curl_setopt_array()`` est une variante de ``curl_setopt()`` qui permet de spécifier différents paramètres sous la forme d'un tableau. On y renseigne notamment 3 paramètres pertinents : 
 
 - CURLOPT_URL : On spécifie l'URL qu'on souhaite joindre les informations, dans notre cas : **http://api_auth:8001/login**
 
@@ -474,7 +565,7 @@ curl_setopt_array($ch, array(
 ));
 ```
 
-La fonction ``curl_exec()`` permet d'executer la requête cURL. On peut extraire la réponse.
+La fonction ``curl_exec()`` permet d'exécuter la requête cURL. On peut extraire la réponse.
 La fonction ``curl_close()``  permet de fermer le client URL. 
 
 On a donc préparé, exécuté et récupéré la réponse de la requête. Maintenant on peut la traiter. Pour ce faire, on retrouve le code suivant : 
@@ -597,6 +688,8 @@ Puisque le nom du fichier est différent du précédent, il ne faut pas oublier 
 <form method="POST" action="/pages/login_api.php" onsubmit="return verifForm();">
 ```
 
+> **Preuve de fonctionnement à ajouter :** capture de l'interface web après une connexion réussie, puis après une tentative avec des identifiants incorrects. Montre également que le menu affiché correspond au statut du compte connecté.
+
 ### III.5. Configuration de l'API des produits
 
 Le but de cette API est de gérer toutes les opérations CRUD sur la table Produit de notre base de données MariaDB.
@@ -610,7 +703,7 @@ C'est un service indépendant qui permet de :
 
 Cette séparation est importante pour garder une architecture propre : chaque table a sa propre API dédiée, ce qui permet aussi une meilleure sécurité puisque les APIs sont indépendantes.
 
-Architecture des routes (Endpoints)
+**Architecture des routes (endpoints)**
 Comme dans le code PHP, on va structurer l'API avec des routes bien définies :
 
 - GET	    /products : Liste tous les produits du catalogue
@@ -619,7 +712,7 @@ Comme dans le code PHP, on va structurer l'API avec des routes bien définies :
 - DELETE	/products/{id} : Supprimer un produit (CRUD - Delete)
 
 
-Modèles de données Pydantic
+**Modèle de données Pydantic**
 Comme pour l'API d'authentification, on va utiliser la librairie Pydantic pour valider et structurer les données reçues :
 
 ```python
@@ -700,7 +793,7 @@ On passe de ce formulaire statique :
 </form>
 ```
 
-À ce nouveau formulaire dynamique :
+à ce nouveau formulaire dynamique :
 ```php
 <form id="filtre-form" method="GET">
     <label for="ville">Filtrer par ville :</label>
@@ -726,7 +819,7 @@ On passe de ce formulaire statique :
 
 On ajoute également un deuxième filtre permettant de choisir entre les produits biologiques et non biologiques. C'est un petit bonus qui permet d'affiner davantage l'affichage.
 
-Récupération des produits depuis l'API
+**Récupération des produits depuis l'API**
 
 Dans index.php, on supprime donc l'ancienne connexion PDO et la requête SQL qui permettait de récupérer directement les produits depuis MariaDB.
 
@@ -751,15 +844,17 @@ Les choix disponibles dans le formulaire sont donc automatiquement adaptés aux 
 
 Enfin, on utilise ``array_filter()`` pour appliquer les critères de sélection aux produits déjà récupérés. Si une ville particulière est sélectionnée, seuls les produits associés à cette ville sont conservés. Le même principe est appliqué au filtre BIO.
 
-Important : les filtres ne déclenchent pas de nouvelles requêtes SQL ni de nouveaux appels spécifiques à l'API pour chaque sélection. Les produits sont récupérés au chargement de la page, puis filtrés directement en PHP à partir des données déjà disponibles.
+Important : les filtres sont appliqués en PHP, après récupération de la liste des produits. En revanche, comme le formulaire utilise la méthode `GET` et recharge la page à chaque changement, le script PHP est réexécuté et effectue à nouveau l'appel à l'API. Il ne s'agit pas d'une requête SQL filtrée par ville ou par statut BIO : le filtrage est effectué côté PHP.
 
 Cette modification permet donc de rendre la page d'accueil plus dynamique, tout en séparant mieux les responsabilités entre notre interface PHP, notre API FastAPI et notre base de données MariaDB.
 
+> **Preuve de fonctionnement à ajouter :** capture de la page d'accueil affichant les produits récupérés depuis l'API. Ajoute aussi une capture du formulaire de filtre, puis deux captures avec des sélections différentes (ville et BIO) pour montrer que la liste affichée change correctement.
+
 ---
 
-**Fonctions d'insertion, de moficiation et de suppression de produits**
+**Fonctions d'insertion, de modification et de suppression de produits**
 
-La page de modification de produit n'a jamais été réellement implémenté. La page existe, on peut choisir un produit mais aucune option de modification de ce produit n'a jamais été fait. 
+La page de modification de produit n'a jamais été réellement implémentée. La page existe, on peut choisir un produit mais aucune option de modification de ce produit n'a jamais été fait. 
 
 C'est pour cette raison et le manque de temps que la page modification ne va pas être migrée vers l'API.
 
@@ -767,18 +862,18 @@ On ne fera donc que la partie **insertion** et **suppression**.
 
 ---
 
-**Fonction suppresion**
+**Fonction suppression**
 
-Pour cette fonction, on utilisera l'opération **DELETE** en prenant depuis l'endpoint l'information qui permettra d'identifier quel produit supprimer : **le id du produit**. 
+Pour cette fonction, on utilisera l'opération **DELETE** en prenant depuis l'endpoint l'information qui permettra d'identifier quel produit supprimer : **l'identifiant du produit**. 
 
 ```python
 @app.delete("/products/{id}")
-async def read_root(id:int):
+async def delete_product(id: int):
     try:
         bdd = get_db_connection()
         with bdd.cursor() as cursor:
-            sql = f"DELETE * FROM Produit WHERE id = {id}"
-            cursor.execute(sql)
+            sql = "DELETE FROM Produit WHERE NoProduit = %s"
+            cursor.execute(sql, (id,))
 
         response = {"status":"Success","message":f"le produit {id} a été supprimé"}
 
@@ -790,11 +885,13 @@ async def read_root(id:int):
     return response
 ```
 
-Pour tester l'API, on peut depuis le conteneur web, utiliser une requête DELETE via CURL en indiquant directement son identifiant dans l'URL :
+Pour tester l'API, on peut utiliser, depuis le conteneur `web`, une requête DELETE via cURL en indiquant directement son identifiant dans l'URL :
 
 ```bash
 curl -X DELETE http://api_products:8001/products/12
 ```
+
+> **Preuve de fonctionnement à ajouter :** capture du terminal montrant la commande `curl -X DELETE` et la réponse JSON de réussite. Utilise un produit de test ou un produit que tu peux réellement supprimer.
 
 Ici, 12 correspond à l'identifiant du produit à supprimer. 
 
@@ -804,19 +901,22 @@ On obtient la réponse de l'API :
 {"status":"Success","message":"Le produit 12 a été supprimé"}
 ```
 
-Pour que la page delete_product.php puisse utiliser l'API, elle doit être entièrement revu. Pour commencer, on supprime toute la partie de connexion à la base de donnée qui permettait de récupérer la liste des produits. On remplace ça par l'utilisation de l'API, comme dans ``index.php``. 
+> **Preuve de fonctionnement à ajouter :** capture de la liste des produits ou de la base de données après la suppression, montrant que le produit ciblé n'est plus présent.
+
+Pour que la page delete_product.php puisse utiliser l'API, elle doit être entièrement revue. Pour commencer, on supprime toute la partie de connexion à la base de données qui permettait de récupérer la liste des produits. On remplace ça par l'utilisation de l'API, comme dans ``index.php``. 
 
 Dans le fichier ``delete_product.php,`` on retrouve le formulaire utilisant la méthode ``POST`` et avec l'action delete_action.php. On va garder cette configuration mais on va légèrement modifier le "name" de l'option du formulaire et passer de ``name="nom"`` à ``name="id"``. On récupère l'ID du produit. 
 
-Et dans le fichier ``delete_action.php``, repris à 0, on récupère la valeur de l'id envoyé avec la méthode POST. On supprime ensuite le produit via CURL et la méthode DELETE. On ajoute également une pop up indiquant si l'opération à été une réussite ou non. 
+Et dans le fichier ``delete_action.php``, repris de zéro, on récupère la valeur de l'identifiant envoyé avec la méthode POST. On supprime ensuite le produit via cURL et la méthode DELETE. On ajoute également une fenêtre pop-up indiquant si l'opération a été une réussite ou non. 
+
+> **Preuve de fonctionnement à ajouter :** capture de la page de suppression avec la liste des produits, puis capture de la fenêtre pop-up après suppression. Ajoute une dernière capture de la liste actualisée où le produit supprimé n'apparaît plus.
 
 ```php
 <?php
 session_start();
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||
-    !isset($_POST['email'], $_POST['password'])) {
-    header('Location: /pages/login.php');
+if (!isset($_SESSION['email']) || $_SESSION['statut'] !== 'admin') {
+    header("Location: /pages/login.php");
     exit();
 }
 
@@ -839,10 +939,12 @@ $data = json_decode($response, true);
 if (isset($data['status']) && $data['status'] === "Success") {
     echo "<script>
         alert('Produit supprimé avec succès !');
+        window.history.back();
     </script>";
 } else {
     echo "<script>
         alert('Erreur lors de la suppression du produit.');
+        window.history.back();
     </script>";
 }
 
@@ -853,19 +955,21 @@ if (isset($data['status']) && $data['status'] === "Success") {
 
 **Fonction d'insertion**
 
-Le portage de la fonction d'insertion de l'API product a été fait par Claude. Il y avait beaucoup de détail : l'option d'ajout d'un producteur, les arguments classiques et l'image du produit qu'il fallait gérer. 
+Le portage de la fonction d'insertion dans l'API `api_products` a été réalisé avec l'aide de Claude. Il y avait beaucoup de détails : l'option d'ajout d'un producteur, les arguments classiques et l'image du produit qu'il fallait gérer. 
 
-Mais ça reprend le fonctionnement exacte du fichier ``add_action.php`` fait précédemment. Il faisait également l'écriture de l'image dans le répertoire correspondant. C'est désormais l'API qui s'en occupe. 
+Le fonctionnement reprend celui du fichier `add_action.php` développé précédemment. Celui-ci gérait également l'écriture de l'image dans le répertoire correspondant. Désormais, cette opération est prise en charge par l'API. 
 
-Dans le fichier ``docker-compose.yaml``, on ajoute la ligne suivante pour le service api_product : 
+Dans le fichier ``docker-compose.yaml``, on ajoute la ligne suivante pour le service `api_products` : 
 
 ```yaml
 - ./web/code/public/assets/images:/var/www/html/assets/images/
 ```
 
-Puisque le service web ne fait que lire le dossier contenant les images et que l'écriture des images se fait désormais via le service api_product, on peut affiner les droits d'accès aux dossiers. 
+> **Preuve de fonctionnement à ajouter :** capture du `docker-compose.yaml` montrant que le même dossier d'images est monté dans les conteneurs `web` et `api_products`. Tu peux aussi montrer le fichier image créé dans le dossier sur l'hôte après un ajout.
 
-Pour l'ajout d'un produit, l'api attend une requête utilisant la méthode POST avec différents arguments. En fonction de qu'on lui fournit : la sélection d'un producteur, l'ajout d'un producteur et la 
+Puisque le service web ne fait que lire le dossier contenant les images et que l'écriture des images se fait désormais via le service `api_products`, on peut affiner les droits d'accès aux dossiers. 
+
+Pour l'ajout d'un produit, l'API attend une requête utilisant la méthode POST avec différents arguments. Les données envoyées dépendent du choix effectué dans le formulaire : sélection d'un producteur déjà enregistré ou ajout d'un nouveau producteur. L'image du produit est également envoyée si elle a été renseignée. 
 
 On peut tester l'ajout d'un produit depuis le bash du service web :
 
@@ -877,18 +981,113 @@ curl -X POST http://api_products:8001/products \
   -F "producteur=1"
 ```
 
-Cette requête permet d'ajouter un produit avec comme producteur ayant d'indice 1 et sans image : 
+Cette requête permet d'ajouter un produit avec comme producteur dont l'identifiant est 1 et sans image : 
 
 ```json
 {"status":"Success","message":"Produit ajouté avec succès","product_id":12,"image_path":null}
 ```
 
-Désormais, on peut mettre à jour la page add_product pour qu'il utilise l'API. Pour ce faire, on doit modifier le comment la page obtient la liste des producteurs, 
+> **Preuve de fonctionnement à ajouter :** capture du terminal montrant la commande cURL et la réponse JSON de réussite. Ajoute ensuite une capture de la page d'accueil où le nouveau produit apparaît.
 
----
+Désormais, on peut mettre à jour la page add_product pour qu'elle utilise l'API. Pour ce faire, on doit modifier la manière dont la page obtient la liste des producteurs, avant, c'est PHP qui regardait dans la BDD, maintenant, on doit passer par l'API. 
 
+On demande la liste des produits auprès de l'API `api_products`s grâce à l'endpoint : ``http://api_products:8001/products``. On obtient une réponse dictionnaire en JSON avec le statut et la seconde clé qui a pour valeur une liste de dictionnaire de tous les produits également leur producteur. 
 
+*Disclaimer : Oui, ce n'est pas opti, on peut, en soit, créer un nouveau service API pour récupérer uniquement la liste des producteurs directement. Cependant, le sujet ne nous demande pas d'être très opti :)*
 
+Pour récupérer uniquement ce qui nous intéresse, les noms et prénoms des producteurs **SANS** doublon, on crée une liste des producteurs déjà connus en lisant petit à petit la liste.
 
+> **Preuve de fonctionnement à ajouter :** capture du formulaire d'ajout montrant la liste des producteurs. Vérifie que chaque producteur n'apparaît qu'une seule fois, même s'il possède plusieurs produits. 
 
->  Il faut tester le bon fonctionnement de ces fichiers. Et faire les preuves de fonctionnement partout. 
+```php
+            <?php
+            $dejaAffiches = [];
+
+            foreach ($producteurs as $row) {
+                if (!in_array($row['NoProducteur'], $dejaAffiches)) {
+                    $dejaAffiches[] = $row['NoProducteur'];
+
+                    echo '<option value="' . htmlspecialchars($row['NoProducteur']) . '">'
+                        . htmlspecialchars($row['Nom'] . ' ' . $row['Prenom'])
+                        . '</option>';
+                }
+            }
+            ?>
+```
+
+On n'oublie pas d'ajouter, en début de fichier, l'initialisation des requêtes de données via l'API. 
+
+Pour le portage de PHP vers API, le fichier qui nous intéresse le plus est le fichier ``add_action.php``. C'est dedans qu'on récupère les valeurs des champs via la méthode POST. Et on initialise les variables en fonction des options choisi (si nouveau producteur est choisi alors on initialise les variables correspondantes). On envoie ensuite une requête POST à l'API avec les informations nécessaires. 
+
+```php
+$nom = $_POST['nom'];
+$prix = $_POST['prix'];
+$bio = $_POST['bio'];
+$producteur = $_POST['producteur'];
+
+if ($producteur == "nouveau"){
+    $producteur_nom = $_POST['producteur_nom'];
+    $producteur_prenom = $_POST['producteur_prenom'];
+    $producteur_ville = $_POST['producteur_ville'];
+    }
+
+if (isset($image)){
+    $image = $_FILES['image'];
+}
+
+error_log("Initialisation de l'ajout de produit : " . $nom);
+
+$ch = curl_init("http://api_products:8001/products");
+
+$postData = [
+    "product_name" => $nom,
+    "price" => $prix,
+    "bio" => $bio,
+    "producteur" => $producteur
+];
+
+// Si on ajoute un nouveau producteur
+if ($producteur == "nouveau") {
+    $postData["producteur_nom"] = $producteur_nom;
+    $postData["producteur_prenom"] = $producteur_prenom;
+    $postData["producteur_ville"] = $producteur_ville;
+}
+
+// Ajout de l'image si elle existe
+if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+    $postData["image"] = new CURLFile(
+        $_FILES['image']['tmp_name'],
+        $_FILES['image']['type'],
+        $_FILES['image']['name']
+    );
+}
+
+curl_setopt($ch, CURLOPT_POST, true);
+curl_setopt($ch, CURLOPT_POSTFIELDS, $postData);
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+// Décodage de la réponse JSON
+$data = json_decode($response, true);
+
+// Vérification du statut
+if (isset($data['status']) && $data['status'] === "Success") {
+    echo "<script>
+        alert('Produit ajouté avec succès !');
+        window.history.back();
+    </script>";
+} else {
+    echo "<script>
+        alert('Erreur lors de l\\'ajout du produit.');
+        window.history.back();
+    </script>";
+}
+```
+
+> **Preuves de fonctionnement à ajouter :** prévois trois cas depuis l'interface : ajout avec un producteur existant, ajout avec un nouveau producteur, puis ajout avec une image. Pour le dernier cas, montre également que l'image s'affiche sur la page d'accueil.
+
+Dans tous les cas, qu'il s'agisse d'un échec ou d'une réussite, on revient sur la page d'ajout de produit. On peut ensuite consulter la page d'accueil pour vérifier que le produit a bien été ajouté. 
+
+--- 

@@ -23,9 +23,6 @@ if (isset($image)){
     $image = $_FILES['image'];
 }
 
-
-###############
-
 error_log("Initialisation de l'ajout de produit : " . $nom);
 
 $ch = curl_init("http://api_products:8001/products");
