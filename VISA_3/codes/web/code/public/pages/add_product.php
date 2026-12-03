@@ -37,7 +37,7 @@ try {
     foreach ($data['products'] as $product) {
         $producteurs[] = [
             'NoProducteur' => $product['NoProducteur'],
-            'Nom' => $product['NomProducteur'],
+            'Nom' => $product['Producteur.Nom'],
             'Prenom' => $product['Prenom']
         ];
     }

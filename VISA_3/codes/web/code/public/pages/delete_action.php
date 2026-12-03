@@ -1,9 +1,8 @@
 <?php
 session_start();
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||
-    !isset($_POST['email'], $_POST['password'])) {
-    header('Location: /pages/login.php');
+if (!isset($_SESSION['email']) || $_SESSION['statut'] !== 'admin') {
+    header("Location: /pages/login.php");
     exit();
 }
 
