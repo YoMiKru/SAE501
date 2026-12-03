@@ -67,10 +67,12 @@ $data = json_decode($response, true);
 if (isset($data['status']) && $data['status'] === "Success") {
     echo "<script>
         alert('Produit ajouté avec succès !');
+        window.history.back();
     </script>";
 } else {
     echo "<script>
         alert('Erreur lors de l\\'ajout du produit.');
+        window.history.back();
     </script>";
 }
 

@@ -883,9 +883,7 @@ Cette requête permet d'ajouter un produit avec comme producteur ayant d'indice 
 {"status":"Success","message":"Produit ajouté avec succès","product_id":12,"image_path":null}
 ```
 
-Désormais, on peut mettre à jour la page add_product pour qu'il utilise l'API. 
-
-> La page add_product.php doit être mis à jour : 
+Désormais, on peut mettre à jour la page add_product pour qu'il utilise l'API. Pour ce faire, on doit modifier le comment la page obtient la liste des producteurs, 
 
 ---
 
@@ -893,4 +891,4 @@ Désormais, on peut mettre à jour la page add_product pour qu'il utilise l'API.
 
 
 
-> Le fichier add_product.php et add_action sont a refaire. Il faut tester le bon fonctionnement de ces fichiers. Et faire les preuves de fonctionnement partout. 
+>  Il faut tester le bon fonctionnement de ces fichiers. Et faire les preuves de fonctionnement partout. 

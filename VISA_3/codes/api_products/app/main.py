@@ -98,7 +98,7 @@ async def read_root(
         with bdd.cursor() as cursor:
 
             # Gestion du producteur
-            if producteur == "nouveau-producteur":
+            if producteur == "nouveau":
 
                 if not producteur_nom or not producteur_prenom or not producteur_ville:
                     return {
