@@ -61,39 +61,31 @@ async def login():
     return {"message": "Login endpoint"}
 
 @app.post("/login")
-async def login(user: User):
-    # Check if the user is in the database and if the password is correct and send back the status of the user
-    response:dict = {    
-        "status": "Error", 
-        "message": "Go see the logs for more information",
-    }
-    
-    bdd = get_db_connection()
+def login(user: User):
+    bdd = None
     try:
+        bdd = get_db_connection()
         with bdd.cursor() as cursor:
-            sql = "SELECT Email, Pass, Statut FROM Utilisateur WHERE Email=%s AND Pass=%s"
-            cursor.execute(sql, (user.username, user.password))
-            result:dict = cursor.fetchone()
-
+            cursor.execute(
+                "SELECT Email, Statut FROM Utilisateur WHERE Email=%s AND Pass=%s",
+                (user.username, user.password),
+            )
+            result = cursor.fetchone()
+            
     except Exception as e:
-        print(f"LOG : {e}")
+        print(f"LOG : erreur base de données : {e}")
+        raise fastapi.HTTPException(status_code=500, detail="Internal server error")
+    finally:
+        if bdd is not None:
+            bdd.close()
+
+    if result is None:
         raise fastapi.HTTPException(status_code=401, detail="Invalid username or password")
 
-    finally:
-        bdd.close()
-    
-    if result["Email"] == user.username and result["Pass"] == user.password:
-        # on doit créer la fonctio
+    print(f"LOG : connexion réussie pour {result['Email']}")
 
-        response = {"status": "Success", 
-                    "user": result["Email"], 
-                    "admin": result["Statut"], 
-                    "token": generate_token(user=user.username, role=result["Statut"])
-                    }
-        
-        print(f"LOG : {response}")
-    else:
-        print(f"LOG : Erreur lors de l'obtention du résultat, voici la réponse : {result}")
-    
-    return response
-
+    return {
+        "user": result["Email"],
+        "admin": result["Statut"],
+        "token": generate_token(user=result["Email"], role=result["Statut"]),
+    }
