@@ -41,9 +41,10 @@ def generate_token(user:str, role:str) -> str:
 
     payload:dict = {"user":user, 
                          "role":role,
-                         "iat":now,
-                         "exp":now + timedelta(minutes=30)
+                         "iat":str(now),
+                         "exp":str(now + timedelta(minutes=30))
                          }
+    
     print(f"LOG : Création du payload réussi : {payload}")
     
     encoded_payload:str = jwt.encode(payload=payload, key=JWT_SECRET, algorithm=JWT_ALGORITHM)
@@ -71,7 +72,7 @@ def login(user: User):
                 (user.username, user.password),
             )
             result = cursor.fetchone()
-            
+
     except Exception as e:
         print(f"LOG : erreur base de données : {e}")
         raise fastapi.HTTPException(status_code=500, detail="Internal server error")
