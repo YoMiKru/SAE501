@@ -73,7 +73,12 @@ async def login(user: User):
         with bdd.cursor() as cursor:
             sql = "SELECT Email, Pass, Statut FROM Utilisateur WHERE Email=%s AND Pass=%s"
             cursor.execute(sql, (user.username, user.password))
-            result:dict = cursor.fetchone()    
+            result:dict = cursor.fetchone()
+
+    except Exception as e:
+        print(f"LOG : {e}")
+        raise fastapi.HTTPException(status_code=401, detail="Invalid username or password")
+
     finally:
         bdd.close()
     
@@ -87,10 +92,8 @@ async def login(user: User):
                     }
         
         print(f"LOG : {response}")
-        
-        print(f"LOG : {result}")
     else:
-        raise fastapi.HTTPException(status_code=401, detail="Invalid username or password")        
+        print(f"LOG : Erreur lors de l'obtention du résultat, voici la réponse : {result}")
     
     return response
 
