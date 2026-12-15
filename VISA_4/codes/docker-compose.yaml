@@ -59,6 +59,10 @@ services:
       DB_USER: mariadb_user
       DB_PASSWORD: "05102006"
 
+      # Jeton JWT
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: ${JWT_ALGORITHM}
+
     depends_on:
       - mariadb
     volumes:
@@ -78,6 +82,10 @@ services:
       DB_NAME: BDD_VISA2
       DB_USER: mariadb_user
       DB_PASSWORD: "05102006"
+
+      # Jeton JWT
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: ${JWT_ALGORITHM}
 
     depends_on:
       - mariadb

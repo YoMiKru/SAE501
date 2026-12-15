@@ -4,3 +4,5 @@ pymysql
 pydantic
 pillow
 python-multipart
+pyjwt
+datetime

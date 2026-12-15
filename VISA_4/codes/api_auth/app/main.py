@@ -2,6 +2,12 @@ import fastapi
 import pymysql
 import pydantic
 import os
+import jwt
+from datetime import datetime, timedelta, timezone
+
+JWT_SECRET = os.getenv("JWT_SECRET")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM")
+JWT_EXPIRE_MINUTE = os.getenv("JWT_EXPIRE_MINUTE")
 
 app = fastapi.FastAPI()
 
@@ -28,6 +34,22 @@ def get_db_connection():
         cursorclass=pymysql.cursors.DictCursor
     )
 
+def generate_token(user:str, role:str) -> str:
+    print(f"LOG : Génération du token pour {user} avec le role {role}")
+
+    now:datetime = datetime.now(timezone.utc)
+
+    payload:dict = {"user":user, 
+                         "role":role,
+                         "iat":now,
+                         "exp":now + timedelta(minutes=30)
+                         }
+    print(f"LOG : Création du payload réussi : {payload}")
+    
+    encoded_payload:str = jwt.encode(payload=payload, key=JWT_SECRET, algorithm=JWT_ALGORITHM)
+    print(f"LOG : Token encodé : {encoded_payload}")
+
+    return(encoded_payload)
 
 # Simple endpoint to test the API
 @app.get("/helloworld")
@@ -56,7 +78,14 @@ async def login(user: User):
         bdd.close()
     
     if result["Email"] == user.username and result["Pass"] == user.password:
-        response = {"status": "Success", "user": result["Email"], "admin": result["Statut"]}
+        # on doit créer la fonctio
+
+        response = {"status": "Success", 
+                    "user": result["Email"], 
+                    "admin": result["Statut"], 
+                    "token": generate_token()
+                    }
+        
         print(f"LOG : {response}")
         
         print(f"LOG : {result}")

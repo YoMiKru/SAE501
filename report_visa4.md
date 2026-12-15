@@ -18,7 +18,7 @@ Pour la mise en place de l'autentification JWT, on va suivre les étapes suivant
 
 1. Création d'un "secret" partagé : on va générer un code long et aléatoire avec Openssl qu'on va ajouter comme variable d'environement. On va spécifier l'algorithme et la durée de vie d'un jeton. On va créer un fichier ``.env`` placé à coté de docker-compose.yaml et on y mettra les informations suivants : ``JWT_SECRET`` : la clé généré ; ``JWT_ALGORITHM`` : HS256 ; ``JWT_EXPIRE_MINUTES`` : la durée de validité du jeton. 
 
-2. Ajout de la bibliotèque ``pyjwt`` aux fichiers requierment.txt des deux APIs. 
+2. Ajout de la bibliotèque ``pyjwt`` et ``datetime`` aux fichiers requierment.txt des deux APIs. 
 
 3. Modification de l'API d'authentification pour la délivrance du jeton en cas de réussite de connexion. Il va construire le jeton (identité, rôle, date d'émission et d'expiration) et signe le jeton avec le code secret. 
 
@@ -43,4 +43,42 @@ Pour la mise en place de l'autentification JWT, on va suivre les étapes suivant
 Correctement différentier ces étapes va permettre de mieux se repérer où est-ce qu'on est dans le VISA_4. 
 
 ### IV.1. Création du secret partagé et du fichier d'environnement
+
+On va utiliser l'outil en ligne https://www.cryptool.org/en/cto/openssl/ pour la génération de la clé. On va partir sur une clé de 512 bits soit soit 64 octects. On utilise la commande suivate : 
+
+``openssl rand -hex 64``
+
+On va désormais créer un fichier ``.env`` au même emplacement que le docker-compose.yaml. Le fichier docker-compose.yaml va le détecter automatiquement. 
+
+Dans ce fichier on ajoute les lignes suivantes : 
+
+```
+JWT_SECRET=[coller le code secret]
+JWT_ALGORITHM=HS256
+JWT_EXPIRE_MINUTE=30
+```
+
+Normalement, on ajoute ce fichier au fichier .gitignore mais pour un facilité de deployement, on va conserver la prise en compte de ce fichier dans le commit et push. 
+
+(Quand je fais mes tests, je modifie le code puis commit push. Je dois pull sur mon serveur après chaque commit.)
+
+Dans le docker-compose.yaml, on ajoute la section suivante pour les deux services API : 
+
+```yaml
+environment:
+    JWT_SECRET: ${JWT_SECRET}
+    JWT_ALGORITHM: ${JWT_ALGORITHM}
+```
+
+### IV.2. Ajout des nouvelles dépendances et reconstruction des containers
+
+Dans le fichier requierments.txt, on ajoute la dépendance ``pyjwt`` et ``datetime``. 
+
+On redémarre les services et on les reconstruit avec la commande suivante : 
+
+```bash
+sudo docker compose up --build
+```
+
+### IV.3. Adaptation du code de l'API d'authentification
 
