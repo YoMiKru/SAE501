@@ -83,7 +83,7 @@ async def login(user: User):
         response = {"status": "Success", 
                     "user": result["Email"], 
                     "admin": result["Statut"], 
-                    "token": generate_token()
+                    "token": generate_token(user=user.username, role=result["Statut"])
                     }
         
         print(f"LOG : {response}")
