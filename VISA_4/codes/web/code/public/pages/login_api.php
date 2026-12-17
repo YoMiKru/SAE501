@@ -38,12 +38,18 @@ try {
 
     if ($code === 200) {
         $data = json_decode($reponse, true);
-        if (!is_array($data) || !isset($data['user'], $data['admin'])) {
+        // Ajout du token pour la vérification
+        if (!is_array($data) || !isset($data['user'], $data['admin'], $data['token'])) {
             throw new Exception('Réponse inattendue de l’API');
         }
         
         $_SESSION['email'] = $data['user'];
         $_SESSION['statut'] = $data['admin'];
+
+        // Ajout du token
+        session_regenerate_id(true);
+        $_SESSION['token'] = $data['token'];
+
         $status = 'Succès';
         $redirect = '/index.php';
     } elseif ($code === 401) {

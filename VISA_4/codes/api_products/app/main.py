@@ -11,7 +11,12 @@ from io import BytesIO
 from pathlib import Path
 from PIL import Image
 
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+import jwt
+
 app = fastapi.FastAPI()
+
+security = HTTPBearer()
 
 class Product(pydantic.BaseModel):
     name: str
@@ -89,7 +94,10 @@ async def read_root(
     producteur_nom: str = fastapi.Form(None),
     producteur_prenom: str = fastapi.Form(None),
     producteur_ville: str = fastapi.Form(None),
-    image: fastapi.UploadFile = fastapi.File(None)
+    image: fastapi.UploadFile = fastapi.File(None),
+
+    credentials: HTTPAuthorizationCredentials = fastapi.Depends(security)
+
 ):
 
     try:
@@ -229,6 +237,10 @@ async def read_root(
     finally:
         if 'bdd' in locals():
             bdd.close()
+
+
+    token = credentials.credentials
+    print("LOG : Token reçu = ", token)
 
     return response
 

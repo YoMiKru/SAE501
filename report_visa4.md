@@ -24,11 +24,11 @@ Pour la mise en place de l'autentification JWT, on va suivre les étapes suivant
 
 > **Test : un curl sur /login renvoie un jeton. On décode (le contenu est en base64) pour vérifier le rôle et la date d'expiration.**
 
-4. Modification de l'API product pour qu'il vérifie le jeton. Un jeton absent, invalide ou expiré donne 401. Une seconde vérification du rôle qui renvoie 403 pour un non-admin. 
+4. Enregistrement du jeton dans la session. On stock le jeton dans la variable ``$_SESSION`` à coté de l'email et du statut. On ajoute également ``session_regenerate_id(true)`` à ce moment
+
+5. Modification de l'API product pour qu'il vérifie le jeton. Un jeton absent, invalide ou expiré donne 401. Une seconde vérification du rôle qui renvoie 403 pour un non-admin. 
 
 > **Test, depuis le conteneur web : sans en-tête → 401, jeton bidon → 401, jeton expiré → 401, jeton d'un simple utilisateur → 403, jeton d'un admin → succès.**
-
-5. Enregistrement du jeton dans la session. On stock le jeton dans la variable ``$_SESSION`` à coté de l'email et du statut. On ajoute également ``session_regenerate_id(true)`` à ce moment
 
 6. Gérer les refus coté PHP. 
     - 401 de api_products : vide la session et renvoie vers la connexion avec un message « session expirée »
@@ -82,3 +82,163 @@ sudo docker compose up --build
 
 ### IV.3. Adaptation du code de l'API d'authentification
 
+Dans le fichier ``main.py`` de l'API d'authentification, on ajoute plusieurs éléments : 
+
+```python
+# Les variables globales obtenus depuis les variables d'environement
+JWT_SECRET = os.getenv("JWT_SECRET")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM")
+JWT_EXPIRE_MINUTE = os.getenv("JWT_EXPIRE_MINUTE")
+
+# La fonction de génération de token. Il spécifie à l'interieur l'utilisateur et son role. Et retourne le jeton JWT entièrement signé avec la clé partagé. La date d'émission du token et d'expiration y figurent également.
+def generate_token(user:str, role:str) -> str:
+    print(f"LOG : Génération du token pour {user} avec le role {role}")
+
+    now:datetime = datetime.now(timezone.utc)
+
+    payload:dict = {"user":user, 
+                         "role":role,
+                         "iat":str(now),
+                         "exp":str(now + timedelta(minutes=30))
+                         }
+    
+    print(f"LOG : Création du payload réussi : {payload}")
+    
+    encoded_payload:str = jwt.encode(payload=payload, key=JWT_SECRET, algorithm=JWT_ALGORITHM)
+    print(f"LOG : Token encodé : {encoded_payload}")
+
+    return(encoded_payload)
+
+
+# Cette partie a été refait. Une erreur de type "Server Internal Error" remontait a chaque fois que le mot de passe ou le login était incorrect. 
+@app.post("/login")
+def login(user: User):
+    bdd = None
+    try:
+        bdd = get_db_connection()
+        with bdd.cursor() as cursor:
+            cursor.execute(
+                "SELECT Email, Statut FROM Utilisateur WHERE Email=%s AND Pass=%s",
+                (user.username, user.password),
+            )
+            result = cursor.fetchone()
+
+    except Exception as e:
+        print(f"LOG : erreur base de données : {e}")
+        raise fastapi.HTTPException(status_code=500, detail="Internal server error")
+    finally:
+        if bdd is not None:
+            bdd.close()
+
+    if result is None:
+        raise fastapi.HTTPException(status_code=401, detail="Invalid username or password")
+
+    print(f"LOG : connexion réussie pour {result['Email']}")
+
+    return {
+        "user": result["Email"],
+        "admin": result["Statut"],
+        # On ajoute dans le return l'argument token, on appel la fonction directement ici.
+        "token": generate_token(user=result["Email"], role=result["Statut"]),
+    }
+```
+
+### IV.4. Enregistrement dans la session PHP
+
+L'obtention du jeton se fait. Désormais il faut que le jeton soit enregistré coté session PHP. 
+
+Dans le fichier ``login_api.php``, on ajoute quelques éléments : 
+
+```php
+    if ($code === 200) {
+        $data = json_decode($reponse, true);
+        // Ajout du token pour la vérification
+        if (!is_array($data) || !isset($data['user'], $data['admin'], $data['token'])) {
+            throw new Exception('Réponse inattendue de l’API');
+        }
+        
+        $_SESSION['email'] = $data['user'];
+        $_SESSION['statut'] = $data['admin'];
+
+        // Ajout du token
+        session_regenerate_id(true);
+        $_SESSION['token'] = $data['token'];
+
+        $status = 'Succès';
+        $redirect = '/index.php';
+    } elseif ($code === 401) {
+        $_SESSION['login_error'] = 'Email ou mot de passe incorrect.';
+        $status = 'Échec';
+        $role = 'N/A';
+        $redirect = '/pages/login.php';
+    } else {
+        throw new Exception('Code HTTP inattendu : ' . $code);
+    }
+```
+
+On a donc enregistré, dans la session le jeton encodé. Il va pour la suite être utilisé pour s'authentifier auprès de l'API products. 
+
+On peut cependant tester le bon fonctionnement de cette partie : 
+
+> **On obtient un token différent pour les différents utilisateurs et quand le mot de passe ou nom d'utilisateur est incorrect, on n'obtient pas de token.**
+> ![](images/visa_4/token_echec.png)
+> ![](images/visa_4/token_superuser.png)
+> ![](images/visa_4/token_simpleuser.png)
+
+### IV.5. Modification de l'API products pour l'authentification avec jeton JWT
+
+Le jeton d'authentification est enregistré dans la session de l'utilisateur, à coté de son email et statut : ``$_SESSION['token']``. 
+
+On va modifier l'API product pour que les actions d'ajout et de suppression utilise le token comme authentification. Il va donc falloir adapter le code coté PHP pour le fournir. 
+
+On va commencer par le code PHP. 
+
+---
+
+Dans le fichier ``add_action.php`` : 
+
+1. On vérifie que l'argument 'token' est renseigné dans la session : 
+```php
+if (!isset($_SESSION['email']) || $_SESSION['statut'] !== 'admin' || $_SESSION['token']) {
+    header("Location: /pages/login.php");
+    exit();
+}
+```
+
+2. On ajoute cette petite partie qui ajoute le token dans le **bearer** à la requête : 
+
+```php
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+    'Authorization: Bearer ' . $_SESSION['token']
+]);
+```
+
+On fait la même chose pour le fichier ``delete_action.php``. 
+
+--- 
+
+Dans le fichier ``main.py`` de l'API product, on ajoute ces éléments : 
+
+On importe les dépendances nécéssaires : 
+```python
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+import jwt
+```
+
+On crée une nouvelle variable globale ``security`` qui reprend le bearer HTTP. 
+```python
+security = HTTPBearer()
+```
+
+On ajoute le paramètre donnée par les requêtes : 
+```python
+credentials: HTTPAuthorizationCredentials = fastapi.Depends(security),
+```
+
+Et juste avant le return : 
+```python
+    token = credentials.credentials
+    print("LOG : Token reçu = ", token)
+```
+
+On fait la même chose pour l'action DELETE. 

@@ -1,7 +1,7 @@
 <?php
 session_start();
 
-if (!isset($_SESSION['email']) || $_SESSION['statut'] !== 'admin') {
+if (!isset($_SESSION['email']) || $_SESSION['statut'] !== 'admin' || !isset($_SESSION['token'])) {
     header("Location: /pages/login.php");
     exit();
 }
@@ -14,6 +14,11 @@ $ch = curl_init("http://api_products:8001/products/" . $id);
 
 curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "DELETE");
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+// On ajoute le token à la requête
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+    'Authorization: Bearer ' . $_SESSION['token']
+]);
 
 $response = curl_exec($ch);
 curl_close($ch);

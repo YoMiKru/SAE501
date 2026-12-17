@@ -2,7 +2,7 @@
 
 session_start();
 
-if (!isset($_SESSION['email']) || $_SESSION['statut'] !== 'admin') {
+if (!isset($_SESSION['email']) || $_SESSION['statut'] !== 'admin' || !isset($_SESSION['token'])) {
     header("Location: /pages/login.php");
     exit();
 }
@@ -19,9 +19,6 @@ if ($producteur == "nouveau"){
     $producteur_ville = $_POST['producteur_ville'];
     }
 
-if (isset($image)){
-    $image = $_FILES['image'];
-}
 
 error_log("Initialisation de l'ajout de produit : " . $nom);
 
@@ -33,6 +30,11 @@ $postData = [
     "bio" => $bio,
     "producteur" => $producteur
 ];
+
+// On ajoute le token à la requête
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+    'Authorization: Bearer ' . $_SESSION['token']
+]);
 
 // Si on ajoute un nouveau producteur
 if ($producteur == "nouveau") {
