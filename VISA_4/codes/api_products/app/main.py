@@ -57,7 +57,7 @@ def verify_token(token: str):
             algorithms=[JWT_ALGORITHM]
         )
 
-        print(f"LOG : [AUTH] Token JWT décodé : {payload}")
+        print(f"LOG : [AUTH] Token JWT décodé : {str(payload)}")
         print("LOG : [AUTH] Token JWT valide")
         return payload
 
