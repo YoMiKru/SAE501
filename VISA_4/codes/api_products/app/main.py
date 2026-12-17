@@ -57,7 +57,8 @@ def verify_token(token: str):
             algorithms=[JWT_ALGORITHM]
         )
 
-        print("LOG : [AUTH] Token JWT Valide")
+        print(f"LOG : [AUTH] Token JWT décodé : {payload}")
+        print("LOG : [AUTH] Token JWT valide")
         return payload
 
     except jwt.ExpiredSignatureError:
@@ -68,14 +69,15 @@ def verify_token(token: str):
             detail="Token expired"
         )
 
-    except jwt.InvalidTokenError:
+    except jwt.InvalidTokenError as e:
 
-        print("LOG : [AUTH] Token JWT non valide")
+        print(f"LOG : [AUTH] Token JWT non valide : {e}")
         raise fastapi.HTTPException(
             status_code=401,
             detail="Invalid token"
         )
 
+    
 @app.get("/helloworld")
 async def read_root():
     return {"Hello": "World"}
