@@ -16,7 +16,7 @@ Avec ce jeton, on va pouvoir rendre les actions POST, PUT, DELETE dépendantes d
 
 Pour la mise en place de l'autentification JWT, on va suivre les étapes suivantes : 
 
-1. Création d'un "secret" partagé : on va générer un code long et aléatoire avec Openssl qu'on va ajouter comme variable d'environement. On va spécifier l'algorithme et la durée de vie d'un jeton. On va créer un fichier ``.env`` placé à coté de docker-compose.yaml et on y mettra les informations suivants : ``JWT_SECRET`` : la clé généré ; ``JWT_ALGORITHM`` : HS256 ; ``JWT_EXPIRE_MINUTES`` : la durée de validité du jeton. 
+1. Création d'un "secret" partagé : on va générer un code long et aléatoire avec Openssl qu'on va ajouter comme variable d'environement. On va spécifier l'algorithme et la durée de vie d'un jeton. On va créer un fichier ``.env`` placé à coté de docker-compose.yaml et on y mettra les informations suivants : ``JWT_SECRET`` : la clé généré ; ``JWT_ALGORITHM`` : HS256 ; ``JWT_EXPIRE_MINUTE`` : la durée de validité du jeton. 
 
 2. Ajout de la bibliotèque ``pyjwt`` et ``datetime`` aux fichiers requierment.txt des deux APIs. 
 
@@ -62,7 +62,16 @@ Normalement, on ajoute ce fichier au fichier .gitignore mais pour un facilité d
 
 (Quand je fais mes tests, je modifie le code puis commit push. Je dois pull sur mon serveur après chaque commit.)
 
-Dans le docker-compose.yaml, on ajoute la section suivante pour les deux services API : 
+Dans le docker-compose.yaml, on ajoute la section suivante pour l'API d'authentification : 
+
+```yaml
+environment:
+    JWT_SECRET: ${JWT_SECRET}
+    JWT_ALGORITHM: ${JWT_ALGORITHM}
+    JWT_EXPIRE_MINUTE: ${JWT_EXPIRE_MINUTE}
+```
+
+Et pour l'API products : 
 
 ```yaml
 environment:
@@ -98,8 +107,8 @@ def generate_token(user:str, role:str) -> str:
 
     payload:dict = {"user":user, 
                          "role":role,
-                         "iat":str(now),
-                         "exp":str(now + timedelta(minutes=30))
+                         "iat":int(now.timestamp()),
+                         "exp":int((now + timedelta(minutes=JWT_EXPIRE_MINUTE)).timestamp())
                          }
     
     print(f"LOG : Création du payload réussi : {payload}")
@@ -199,7 +208,7 @@ Dans le fichier ``add_action.php`` :
 
 1. On vérifie que l'argument 'token' est renseigné dans la session : 
 ```php
-if (!isset($_SESSION['email']) || $_SESSION['statut'] !== 'admin' || $_SESSION['token']) {
+if (!isset($_SESSION['email']) || $_SESSION['statut'] !== 'admin' || !isset($_SESSION['token'])) {
     header("Location: /pages/login.php");
     exit();
 }
@@ -261,8 +270,8 @@ On ajoute les éléments suivant :
 
 Les variables globales pour le traitement du jeton
 ```python
-SECRET_KEY = os.getenv("SECRET_KEY")
-ALGORITHM = os.getenv("JWT_ALGORITHM")
+JWT_SECRET = os.getenv("JWT_SECRET")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM")
 ```
 
 Une nouvelle fonction de vérification de token : 
@@ -271,18 +280,25 @@ def verify_token(token: str):
     try:
         payload = jwt.decode(
             token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
+            JWT_SECRET,
+            algorithms=[JWT_ALGORITHM]
         )
+
+        print(f"LOG : [AUTH] Token JWT décodé : {payload}")
+        print("LOG : [AUTH] Token JWT valide")
         return payload
 
     except jwt.ExpiredSignatureError:
+
+        print("LOG : [AUTH] Token JWT expiré")
         raise fastapi.HTTPException(
             status_code=401,
             detail="Token expired"
         )
 
-    except jwt.InvalidTokenError:
+    except jwt.InvalidTokenError as e:
+
+        print(f"LOG : [AUTH] Token JWT non valide : {e}")
         raise fastapi.HTTPException(
             status_code=401,
             detail="Invalid token"
@@ -333,5 +349,10 @@ Et on utilise les informations du token en ajoutant le code suivant **au début*
 > ![](images/visa_4/sans_token_suppression_2.png)
 
 > **Test d'ajout de produit avec jeton expiré via l'interface web**
-> ![](images/visa_4/sans_token_ajout_1.png)
-> La variable d'environnement ``JWT_EXPIRE_MINUTE`` a été volontairement réduit à 1 minute (Pas très patient d'attendre 30 minutes ^^)
+> ![](images/visa_4/token_expire.png) <br>
+> La variable d'environnement ``JWT_EXPIRE_MINUTE`` a été volontairement réduit de 30 à 1 minute. 
+
+> **Test de suppresion de produit avec jeton mais sans droit admin via une requete curl depuis le container web**
+> ![](images/visa_4/token_valide_sans_droit_suppression_1.png)
+> ![](images/visa_4/token_valide_sans_droit_suppression_2.png)
+> J'ai récupéré un token depuis les logs après m'être connecté via l'interface web
