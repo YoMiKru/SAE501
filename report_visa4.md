@@ -303,3 +303,15 @@ Et on utilise les informations du token en ajoutant le code suivant **au début*
             detail="Administrator privileges required"
         )
 ```
+
+>Lors des tests de fonctionnement, l'erreur suivante apparait : ``api_products  | LOG : [AUTH] Token JWT non valide : Issued At claim (iat) must be an integer.`` 
+>
+>Il est due au fait que dans la fonction de génération de token dans l'API d'authentification, on donnait la date d'émission et d'éxpiration sous le format "humain". Hors la dépendance jwt ne prend en charge que des dates de type Unix. On a donc corrigé ce problème dans l'API d'authentification : 
+>
+> ```python
+>payload:dict = {"user":user, 
+>   "role":role,
+>   "iat":int(now.timestamp()),
+>   "exp":int((now + timedelta(minutes=30)).timestamp())
+>   }
+>```
