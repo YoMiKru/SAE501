@@ -189,9 +189,9 @@ On a donc enregistré, dans la session le jeton encodé. Il va pour la suite êt
 
 On peut cependant tester le bon fonctionnement de cette partie : 
 
-> **On obtient un token différent pour les différents utilisateurs et quand le mot de passe ou nom d'utilisateur est incorrect, on n'obtient pas de token.**
-> ![](images/visa_4/token_echec.png)
-> ![](images/visa_4/token_superuser.png)
+> **On obtient un token différent pour les différents utilisateurs et quand le mot de passe ou nom d'utilisateur est incorrect, on n'obtient pas de token.** <br>
+> ![](images/visa_4/token_echec.png)<br>
+> ![](images/visa_4/token_superuser.png)<br>
 > ![](images/visa_4/token_simpleuser.png)
 
 ### IV.5. Modification de l'API products pour l'authentification avec jeton JWT
@@ -252,12 +252,12 @@ Et juste avant le return :
 
 On fait la même chose pour l'action DELETE. 
 
-> **Test d'ajout de produit et observation des logs de API products**
-> ![](images/visa_4/token_recu_post.png)
+> **Test d'ajout de produit et observation des logs de API products** <br>
+> ![](images/visa_4/token_recu_post.png) <br>
 > On observe que on récupère bien le token envoyé
 
-> **Test de suppression de produit et observation des logs de API products**
-> ![](images/visa_4/token_recu_delete.png)
+> **Test de suppression de produit et observation des logs de API products**<br>
+> ![](images/visa_4/token_recu_delete.png)<br>
 > On observe que on récupère bien le token envoyé
 
 L'API reçoit bien, dans les deux cas, le token de l'utilisateur, la prochaine étape est d'utiliser ce token pour l'authentification de l'utilisateur avant d'effectuer l'action. 
@@ -334,25 +334,33 @@ Et on utilise les informations du token en ajoutant le code suivant **au début*
 
 ### IV.6. Test de bon fonctionnement
 
-> **Test d'ajout de produit avec validation du jeton ET avec avec les droits suffisant via l'inteface web**
+> **Test d'ajout de produit avec validation du jeton ET avec avec les droits suffisant via l'inteface web**<br>
 > ![](images/visa_4/token_valide_ajout.png)
 
-> **Test de suppression de produit avec validation du jeton ET avec avec les droits suffisant via l'inteface web**
+> **Test de suppression de produit avec validation du jeton ET avec avec les droits suffisant via l'inteface web**<br>
 > ![](images/visa_4/token_valide_suppression.png)
 
-> **Test d'ajout de produit sans jeton via une requete curl depuis le container web**
-> ![](images/visa_4/sans_token_ajout_1.png)
+> **Test d'ajout de produit sans jeton via une requete curl depuis le container web**<br>
+> ![](images/visa_4/sans_token_ajout_1.png)<br>
 > ![](images/visa_4/sans_token_ajout_2.png)
 
-> **Test de suppresion de produit sans jeton via une requete curl depuis le container web**
-> ![](images/visa_4/sans_token_suppression_1.png)
+> **Test de suppresion de produit sans jeton via une requete curl depuis le container web**<br>
+> ![](images/visa_4/sans_token_suppression_1.png)<br>
 > ![](images/visa_4/sans_token_suppression_2.png)
 
-> **Test d'ajout de produit avec jeton expiré via l'interface web**
+> **Test d'ajout de produit avec jeton expiré via l'interface web**<br>
 > ![](images/visa_4/token_expire.png) <br>
 > La variable d'environnement ``JWT_EXPIRE_MINUTE`` a été volontairement réduit de 30 à 1 minute. 
 
-> **Test de suppresion de produit avec jeton mais sans droit admin via une requete curl depuis le container web**
-> ![](images/visa_4/token_valide_sans_droit_suppression_1.png)
-> ![](images/visa_4/token_valide_sans_droit_suppression_2.png)
+> **Test de suppresion de produit avec jeton mais sans droit admin via une requete curl depuis le container web**<br>
+> ![](images/visa_4/token_valide_sans_droit_suppression_1.png)<br>
+> ![](images/visa_4/token_valide_sans_droit_suppression_2.png)<br>
 > J'ai récupéré un token depuis les logs après m'être connecté via l'interface web
+
+### IV.7. Conclusion du VISA_4
+
+Cette quatrième version permet de renforcer la sécurité de notre application avec la mise en place d'une authentification par jeton JWT. Le jeton est désormais généré par l'API d'authentification, enregistré dans la session PHP puis transmis à l'API products lors des opérations sensibles.
+
+On a également ajouté une vérification du jeton et des droits de l'utilisateur directement dans l'API. Les différents tests réalisés permettent de vérifier le bon fonctionnement de cette protection : un jeton absent, invalide ou expiré entraîne un refus d'accès, tandis qu'un utilisateur sans les droits administrateur ne peut pas effectuer les actions réservées aux administrateurs.
+
+Le VISA_4 permet donc d'avoir une authentification plus complète et une meilleure séparation des responsabilités entre les différents services de notre application.
