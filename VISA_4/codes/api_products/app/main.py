@@ -18,10 +18,10 @@ app = fastapi.FastAPI()
 
 security = HTTPBearer()
 
-SECRET_KEY = os.getenv("SECRET_KEY")
-ALGORITHM = os.getenv("JWT_ALGORITHM")
+JWT_SECRET = os.getenv("JWT_SECRET")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM")
 
-if not SECRET_KEY or not ALGORITHM:
+if not JWT_SECRET or not JWT_ALGORITHM:
     raise RuntimeError("JWT configuration missing")
 
 class Product(pydantic.BaseModel):
@@ -53,8 +53,8 @@ def verify_token(token: str):
     try:
         payload = jwt.decode(
             token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
+            JWT_SECRET,
+            algorithms=[JWT_ALGORITHM]
         )
 
         print("LOG : [AUTH] Token JWT Valide")
