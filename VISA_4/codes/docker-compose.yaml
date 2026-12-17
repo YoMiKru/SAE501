@@ -62,6 +62,7 @@ services:
       # Jeton JWT
       JWT_SECRET: ${JWT_SECRET}
       JWT_ALGORITHM: ${JWT_ALGORITHM}
+      JWT_EXPIRE_MINUTE: ${JWT_EXPIRE_MINUTE}
 
     depends_on:
       - mariadb
