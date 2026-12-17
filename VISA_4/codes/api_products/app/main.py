@@ -251,7 +251,9 @@ async def read_root():
     return {"Hello": "World"}
 
 @app.delete("/products/{id}")
-async def read_root(id: int):
+async def read_root(id: int,
+                    credentials: HTTPAuthorizationCredentials = fastapi.Depends(security)
+):
     try:
         bdd = get_db_connection()
         with bdd.cursor() as cursor:
@@ -263,5 +265,8 @@ async def read_root(id: int):
         response = {"status": "Error", "message": "Suppression impossible"}
     finally:
         bdd.close()
+
+    token = credentials.credentials
+    print("LOG : Token reçu = ", token)
 
     return response
