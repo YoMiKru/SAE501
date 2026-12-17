@@ -140,8 +140,8 @@ async def read_root(
     payload = verify_token(token)
 
     # Exemple de récupération des informations
-    email = payload.get("sub")
-    statut = payload.get("statut")
+    email = payload.get("user")
+    statut = payload.get("role")
 
     if statut != "admin":
         print(f"LOG : [AUTH] Accès refusé : {email} n'est pas administrateur")
@@ -307,8 +307,8 @@ async def read_root(id: int,
     payload = verify_token(token)
 
     # Exemple de récupération des informations
-    email = payload.get("sub")
-    statut = payload.get("statut")
+    email = payload.get("user")
+    statut = payload.get("role")
 
     if(statut != "admin"):
         print(f"LOG : [AUTH] Accès refusé : {email} n'est pas administrateur")
