@@ -242,3 +242,64 @@ Et juste avant le return :
 ```
 
 On fait la même chose pour l'action DELETE. 
+
+> **Test d'ajout de produit et observation des logs de API products**
+> ![](images/visa_4/token_recu_post.png)
+> On observe que on récupère bien le token envoyé
+
+> **Test de suppression de produit et observation des logs de API products**
+> ![](images/visa_4/token_recu_delete.png)
+> On observe que on récupère bien le token envoyé
+
+L'API reçoit bien, dans les deux cas, le token de l'utilisateur, la prochaine étape est d'utiliser ce token pour l'authentification de l'utilisateur avant d'effectuer l'action. 
+
+---
+
+Toujours dans le fichier ``main.py`` de l'API product. 
+
+On ajoute les éléments suivant : 
+
+Les variables globales pour le traitement du jeton
+```python
+SECRET_KEY = os.getenv("SECRET_KEY")
+ALGORITHM = os.getenv("JWT_ALGORITHM")
+```
+
+Une nouvelle fonction de vérification de token : 
+```python
+def verify_token(token: str):
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+        return payload
+
+    except jwt.ExpiredSignatureError:
+        raise fastapi.HTTPException(
+            status_code=401,
+            detail="Token expired"
+        )
+
+    except jwt.InvalidTokenError:
+        raise fastapi.HTTPException(
+            status_code=401,
+            detail="Invalid token"
+        )
+```
+
+Et on utilise les informations du token en ajoutant le code suivant **au début** de la méthode (POST ou DELETE): 
+```python
+    payload = verify_token(token)
+
+    # Exemple de récupération des informations
+    email = payload.get("sub")
+    statut = payload.get("statut")
+
+    if statut != "admin":
+        raise fastapi.HTTPException(
+            status_code=403,
+            detail="Administrator privileges required"
+        )
+```

@@ -18,6 +18,12 @@ app = fastapi.FastAPI()
 
 security = HTTPBearer()
 
+SECRET_KEY = os.getenv("SECRET_KEY")
+ALGORITHM = os.getenv("JWT_ALGORITHM")
+
+if not SECRET_KEY or not ALGORITHM:
+    raise RuntimeError("JWT configuration missing")
+
 class Product(pydantic.BaseModel):
     name: str
     price: float
@@ -42,6 +48,33 @@ def get_db_connection():
         database=db_name,
         cursorclass=pymysql.cursors.DictCursor
     )
+
+def verify_token(token: str):
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        print("LOG : [AUTH] Token JWT Valide")
+        return payload
+
+    except jwt.ExpiredSignatureError:
+
+        print("LOG : [AUTH] Token JWT expiré")
+        raise fastapi.HTTPException(
+            status_code=401,
+            detail="Token expired"
+        )
+
+    except jwt.InvalidTokenError:
+
+        print("LOG : [AUTH] Token JWT non valide")
+        raise fastapi.HTTPException(
+            status_code=401,
+            detail="Invalid token"
+        )
 
 @app.get("/helloworld")
 async def read_root():
@@ -99,6 +132,23 @@ async def read_root(
     credentials: HTTPAuthorizationCredentials = fastapi.Depends(security)
 
 ):
+    
+    token = credentials.credentials
+
+    payload = verify_token(token)
+
+    # Exemple de récupération des informations
+    email = payload.get("sub")
+    statut = payload.get("statut")
+
+    if statut != "admin":
+        print(f"LOG : [AUTH] Accès refusé : {email} n'est pas administrateur")
+        raise fastapi.HTTPException(
+            status_code=403,
+            detail="Administrator privileges required"
+        )
+
+    print(f"LOG : [AUTH] Accès administrateur autorisé : {email}")
 
     try:
         bdd = get_db_connection()
@@ -238,10 +288,6 @@ async def read_root(
         if 'bdd' in locals():
             bdd.close()
 
-
-    token = credentials.credentials
-    print("LOG : Token reçu = ", token)
-
     return response
 
 
@@ -254,6 +300,23 @@ async def read_root():
 async def read_root(id: int,
                     credentials: HTTPAuthorizationCredentials = fastapi.Depends(security)
 ):
+
+    token = credentials.credentials
+    payload = verify_token(token)
+
+    # Exemple de récupération des informations
+    email = payload.get("sub")
+    statut = payload.get("statut")
+
+    if(statut != "admin"):
+        print(f"LOG : [AUTH] Accès refusé : {email} n'est pas administrateur")
+        raise fastapi.HTTPException(
+            status_code=403,
+            detail="Administrator privileges required"
+        )
+    
+    print(f"LOG : [AUTH] Accès administrateur autorisé : {email}")
+    
     try:
         bdd = get_db_connection()
         with bdd.cursor() as cursor:
@@ -262,11 +325,10 @@ async def read_root(id: int,
         bdd.commit()
         response = {"status": "Success", "message": f"Le produit {id} a été supprimé"}
     except Exception as e:
-        response = {"status": "Error", "message": "Suppression impossible"}
+        response = {"status": "Echec", "message": "Suppression impossible", "detail": str(e)}
     finally:
         bdd.close()
 
-    token = credentials.credentials
-    print("LOG : Token reçu = ", token)
+    
 
     return response
