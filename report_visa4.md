@@ -31,7 +31,7 @@ Pour la mise en place de l'autentification JWT, on va suivre les étapes suivant
 > **Test, depuis le conteneur web : sans en-tête → 401, jeton bidon → 401, jeton expiré → 401, jeton d'un simple utilisateur → 403, jeton d'un admin → succès.**
 
 6. Gérer les refus coté PHP. 
-    - 401 de api_products : vide la session et renvoie vers la connexion avec un message « session expirée »
+    - 401 de api_products : jeton non conforme (expiré ou non valide)
     - 403 : message de droits insuffisants
 
 >7. **Test de bout en bout**
@@ -294,8 +294,8 @@ Et on utilise les informations du token en ajoutant le code suivant **au début*
     payload = verify_token(token)
 
     # Exemple de récupération des informations
-    email = payload.get("sub")
-    statut = payload.get("statut")
+    email = payload.get("user")
+    statut = payload.get("role")
 
     if statut != "admin":
         raise fastapi.HTTPException(
@@ -312,6 +312,26 @@ Et on utilise les informations du token en ajoutant le code suivant **au début*
 >payload:dict = {"user":user, 
 >   "role":role,
 >   "iat":int(now.timestamp()),
->   "exp":int((now + timedelta(minutes=30)).timestamp())
+>   "exp":int((now + timedelta(minutes=JWT_EXPIRE_MINUTE)).timestamp())
 >   }
 >```
+
+### IV.6. Test de bon fonctionnement
+
+> **Test d'ajout de produit avec validation du jeton ET avec avec les droits suffisant via l'inteface web**
+> ![](images/visa_4/token_valide_ajout.png)
+
+> **Test de suppression de produit avec validation du jeton ET avec avec les droits suffisant via l'inteface web**
+> ![](images/visa_4/token_valide_suppression.png)
+
+> **Test d'ajout de produit sans jeton via une requete curl depuis le container web**
+> ![](images/visa_4/sans_token_ajout_1.png)
+> ![](images/visa_4/sans_token_ajout_2.png)
+
+> **Test de suppresion de produit sans jeton via une requete curl depuis le container web**
+> ![](images/visa_4/sans_token_suppression_1.png)
+> ![](images/visa_4/sans_token_suppression_2.png)
+
+> **Test d'ajout de produit avec jeton expiré via l'interface web**
+> ![](images/visa_4/sans_token_ajout_1.png)
+> La variable d'environnement ``JWT_EXPIRE_MINUTE`` a été volontairement réduit à 1 minute (Pas très patient d'attendre 30 minutes ^^)

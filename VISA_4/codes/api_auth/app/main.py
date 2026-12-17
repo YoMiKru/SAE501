@@ -42,7 +42,7 @@ def generate_token(user:str, role:str) -> str:
     payload:dict = {"user":user, 
                          "role":role,
                          "iat":int(now.timestamp()),
-                         "exp":int((now + timedelta(minutes=30)).timestamp())
+                         "exp":int((now + timedelta(minutes=JWT_EXPIRE_MINUTE)).timestamp())
                          }
     
     print(f"LOG : Création du payload réussi : {payload}")
