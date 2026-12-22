@@ -104,6 +104,8 @@ def create_app():
     return app
 ```
 
+
+
 ---
 
 Dans le fichier ``app/main/__init__.py``, on ajoute : 
