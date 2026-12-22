@@ -1,0 +1,103 @@
+services:
+  web:
+    build: ./web
+    ports:
+      - "8080:80"
+
+    volumes:
+      - ./web:/app
+
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_NAME: BDD_VISA2
+      DB_USER: mariadb_user
+      DB_PASSWORD: "05102006"
+
+    depends_on:
+      - mariadb
+
+    networks:
+      - app_network
+
+  ###########################################
+  mariadb:
+    build: ./mariadb
+    container_name: mariadb
+    restart: unless-stopped
+
+    environment:
+      MARIADB_ROOT_PASSWORD: "05102006"
+      MARIADB_DATABASE: "BDD_VISA2"
+      MARIADB_USER: "mariadb_user"
+      MARIADB_PASSWORD: "05102006"
+
+    volumes:
+      # Stockage réel de la base dans le projet
+      - ./mariadb/data:/var/lib/mysql
+
+      # Script d'initialisation
+      - ./mariadb/23-ProduitsGourmands.sql:/docker-entrypoint-initdb.d/23-ProduitsGourmands.sql:ro
+
+    networks:
+      - app_network
+
+    command: --general-log=1 --log-output=TABLE
+
+  ############################################
+  api_auth:
+    build: ./api_auth
+    container_name: api_auth
+    restart: unless-stopped
+    
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_NAME: BDD_VISA2
+      DB_USER: mariadb_user
+      DB_PASSWORD: "05102006"
+
+      # Jeton JWT
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: ${JWT_ALGORITHM}
+      JWT_EXPIRE_MINUTE: ${JWT_EXPIRE_MINUTE}
+
+    depends_on:
+      - mariadb
+    volumes:
+      - ./api_auth/app:/app
+    networks:
+      - app_network
+
+  ############################################
+  api_products:
+    build: ./api_products
+    container_name: api_products
+    restart: unless-stopped
+
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_NAME: BDD_VISA2
+      DB_USER: mariadb_user
+      DB_PASSWORD: "05102006"
+
+      # Jeton JWT
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: ${JWT_ALGORITHM}
+
+    depends_on:
+      - mariadb
+
+    volumes:
+      - ./api_products/app:/app
+      - ./web/code/public/assets/images:/var/www/html/assets/images/
+    networks:
+      - app_network
+
+  # Pour les deux APIs, on ne les exposes pas sur le port de l'hôte, 
+  # elles sont accessibles uniquement via le réseau interne du docker-compose.
+
+networks:
+  app_network:
+    driver: bridge
