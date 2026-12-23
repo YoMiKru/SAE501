@@ -74,7 +74,11 @@ En soit, on sépare toute les fonctions principales du service dans différent d
 
 ---
 
-Pour le fichier Dockerfile à la racine du dossier du service web, on reprend ce qui est écrit dans ceux des services APIs. A la différence que la commande utilisé pour lancé l'application on utilise ``gunicorn``. Gunicorn est un gestionnaire de processus WSGI tandis que Uvicorn est un serveur ASGI asynchrone — ils répondent à des besoins complémentaires plutôt qu'opposables. Dans le fichier requirement.txt, on met les dépendances suivantes : Flask, gunicorn, requests. On va ajouter d'autre dépendance par la suite. 
+Pour le fichier Dockerfile à la racine du dossier du service web, on reprend ce qui est écrit dans ceux des services APIs. A la différence que la commande utilisé pour lancé l'application on utilise ``gunicorn``. Gunicorn est un gestionnaire de processus WSGI tandis que Uvicorn est un serveur ASGI asynchrone — ils répondent à des besoins complémentaires plutôt qu'opposables. 
+
+La commande d'exécution du programme est : ``givicorn run:app --bind 0.0.0.0:80``. Avec **run** étant le fichier à rechercher et **app** la variable a sélectionner. 
+
+Dans le fichier requirement.txt, on met les dépendances suivantes : Flask, gunicorn, requests. On va ajouter d'autre dépendance par la suite. 
 
 ### V.2. Création du service web de base
 

@@ -9,4 +9,4 @@ COPY app/ .
 
 EXPOSE 80
 
-CMD ["gunicorn", "main:app", "--bind", "0.0.0.0:80"]
+CMD ["gunicorn", "run:app", "--bind", "0.0.0.0:80"]
