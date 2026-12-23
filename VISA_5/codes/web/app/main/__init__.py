@@ -1,5 +1,5 @@
-from app.main import main
+from flask import Blueprint
 
-@main.route("/")
-def index():
-    return "Hello World !"
+main = Blueprint("main", __name__)
+
+from app.main import routes
