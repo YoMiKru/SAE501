@@ -88,9 +88,12 @@ Dans le fichier ``run.py``, on ajoute les lignes suivante :
 from app import create_app
 
 app = create_app()
+
+if __name__ == "__main__":
+    app.run(debug=True, host="0.0.0.0", port=8000)
 ```
 
-Ces deux lignes vont permettre de créer l'application. 
+Le if permet de lancer un serveur de développement sur l'ordinateur local. Pour voir les modifications petit à petit, c'est beaucoup plus pratique que constamment faire un git push et git pull sur le serveur "de prod" (qui héberge le site-web proprement). 
 
 ---
 
@@ -107,8 +110,6 @@ def create_app():
 
     return app
 ```
-
-
 
 ---
 
@@ -133,3 +134,19 @@ from app.main import main
 def index():
     return "Hello World !"  
 ``` 
+
+---
+
+Pour faire simple, Docker va exécuter la commande renseignée dans le Dockerfile afin de démarrer l'application avec **Gunicorn**. Cette commande indique à Gunicorn de récupérer la variable `app` du fichier `run.py`, situé à la racine du service web.
+
+Cette variable est initialisée grâce à la fonction `create_app()`, qui se charge de créer l'application Flask. Lors de cette création, on importe le Blueprint `main`, qui regroupe les différentes routes de notre application, puis on l'enregistre dans l'instance Flask.
+
+On obtient donc une application Flask fonctionnelle, avec ses différentes routes accessibles depuis le navigateur. Pour le moment, seule la route `/` est définie et renvoie simplement le texte « Hello World ! ». Les autres fonctionnalités seront ajoutées progressivement dans leurs propres Blueprints.
+
+---
+
+> Comme on peut le voir dans la capture suivante, on retrouve notre "Hello World !" à la racine du site web. 
+> ![](images/visa_5/hello_world_racine_base.png)
+
+### V.3. Création des templates et mise à jour de la charte graphique
+

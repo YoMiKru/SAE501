@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accueil - Produits Gourmands</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <header>
+        <h1>Bienvenue sur Produits Gourmands</h1>
+        <p>Découvrez les produits de nos producteurs locaux.</p>
+    </header>
+
+    <nav>
+        <ul>
+            <li><a href="">Accueil</a></li>
+            <li><a href="">Ajouter un produit</a></li>
+            <li><a href="">Modifier un produit</a></li>
+            <li><a href="">Supprimer un produit</a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <div class="page-layout">
+
+            <!-- Filtres à gauche -->
+            <aside class="filters-panel">
+                <h2>Filtres</h2>
+
+                <form id="filtre-form" method="GET">
+
+                    <div class="filter-group">
+                        <label for="ville">Ville</label>
+                        <select name="ville" id="ville" onchange="this.form.submit()">
+                            <option value="*">Toutes les villes</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="bio">Agriculture biologique</label>
+                        <select name="bio" id="bio" onchange="this.form.submit()">
+                            <option value="*">Tous les produits</option>
+                            <option value="1">Bio</option>
+                            <option value="0">Non bio</option>
+                        </select>
+                    </div>
+
+                </form>
+            </aside>
+
+            <!-- Liste des produits au centre -->
+            <section class="products-panel">
+                <div class="section-header">
+                    <h2>Liste des produits</h2>
+                </div>
+
+                <div class="table-container">
+                    <table class="table-style">
+                        <thead>
+                            <tr>
+                                <th>Produit</th>
+                                <th>Prix</th>
+                                <th>Bio</th>
+                                <th>Image</th>
+                                <th>Producteur</th>
+                                <th>Ville</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tableau-produits">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Informations du compte à droite -->
+            <aside class="account-panel">
+                <h2>Mon compte</h2>
+
+                <div class="account-info">
+                    <span class="account-label">Statut de connexion</span>
+                    <p>Connecté</p>
+                </div>
+
+                <div class="account-info">
+                    <span class="account-label">Utilisateur</span>
+                    <p>Connecté en tant que :</p>
+                </div>
+
+                <div class="account-actions">
+                    <a href="" class="account-logout"
+                       onclick="return confirm('Êtes-vous sûr de vouloir vous déconnecter ?');">
+                        Déconnexion
+                    </a>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <footer>
+        <p>2025 - Projet d'origine : SAE23 - Projet repris : SAE501 - 2027</p>
+    </footer>
+
+</body>
+</html>
